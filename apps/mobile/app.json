@@ -40,6 +40,9 @@
         "expo-build-properties",
         {
           "android": {
+            "minSdkVersion": 24,
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35,
             "kotlinVersion": "1.9.25"
           }
         }
@@ -49,10 +52,6 @@
       "typedRoutes": true
     },
     "extra": {
-      "eas": {
-        "projectId": "bengal-safety-map-civic"
-      },
-      "defaultApiUrl": "http://10.0.2.2:8000",
       "productionApiUrl": "https://api.staysafe-bengal.org"
     }
   }

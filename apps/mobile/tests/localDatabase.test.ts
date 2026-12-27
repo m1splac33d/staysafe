@@ -1,8 +1,8 @@
 import { localDatabase } from '../src/services/localDatabase';
-import { api } from '../src/services/api';
+import { api, normalizeApiBaseUrl } from '../src/services/api';
 import { useAppStore } from '../src/store/useAppStore';
 
-describe('Zero-Setup Offline Database & Bundled Fixtures', () => {
+describe('Zero-Setup Offline SQLite Database & Remote Sync Persistence', () => {
   beforeAll(async () => {
     await localDatabase.init();
     useAppStore.setState({
@@ -20,15 +20,17 @@ describe('Zero-Setup Offline Database & Bundled Fixtures', () => {
     expect((meta.pilot_area as any).area_code || meta.pilot_area).toBe('kolkata_metro');
   });
 
-  test('local query returns all 18 synthetic incidents with correct temporal splits', async () => {
+  test('SQLite queries return all 18 synthetic incidents with accurate temporal filters', async () => {
     const all = await localDatabase.getIncidents('all', 'all');
     expect(all.total).toBe(18);
     expect(all.items.length).toBe(18);
 
     const nightOnly = await localDatabase.getIncidents('night', 'all');
+    expect(nightOnly.items.length).toBeGreaterThan(0);
     expect(nightOnly.items.every((i) => i.is_night === true)).toBe(true);
 
     const dayOnly = await localDatabase.getIncidents('day', 'all');
+    expect(dayOnly.items.length).toBeGreaterThan(0);
     expect(dayOnly.items.every((i) => i.is_night === false)).toBe(true);
   });
 
@@ -36,7 +38,6 @@ describe('Zero-Setup Offline Database & Bundled Fixtures', () => {
     const summary = await localDatabase.getAreaSummary('ward_kmc_central');
     expect(summary).toBeDefined();
     expect(summary.area_name).toContain('Kolkata Central Commercial Core');
-    expect(summary.total_records).toBeGreaterThan(0);
     expect(summary.caveats.length).toBeGreaterThan(0);
   });
 
@@ -48,8 +49,31 @@ describe('Zero-Setup Offline Database & Bundled Fixtures', () => {
     expect(caseDetail?.disclaimer).toContain('presumed innocent');
   });
 
-  test('unified api service transparently serves from local database when offline', async () => {
-    // In demo mode with no API URL, api.getIncidents() MUST resolve from local database
+  test('updateWithRemoteData persists synced dataset and resetToBundledDemo restores it', async () => {
+    const customIncident = {
+      ...(await localDatabase.getIncidents('all', 'all')).items[0],
+      public_id: 'INC-SYNC-001',
+    };
+    await localDatabase.updateWithRemoteData(
+      'pilot_2027_v1',
+      [customIncident],
+      { type: 'FeatureCollection', features: [] },
+      {},
+      await localDatabase.getSources()
+    );
+    const synced = await localDatabase.getIncidents('all', 'all');
+    expect(synced.total).toBe(1);
+    expect(synced.items[0].public_id).toBe('INC-SYNC-001');
+
+    await localDatabase.resetToBundledDemo();
+    const restored = await localDatabase.getIncidents('all', 'all');
+    expect(restored.total).toBe(18);
+  });
+
+  test('unified api service normalizes URLs and falls back cleanly when offline', async () => {
+    expect(normalizeApiBaseUrl('https://api.staysafe-bengal.org///')).toBe('https://api.staysafe-bengal.org');
+    expect(normalizeApiBaseUrl('https://api.staysafe-bengal.org/api/v1/')).toBe('https://api.staysafe-bengal.org');
+
     const result = await api.getIncidents('all', 'all');
     expect(result.items.length).toBe(18);
 

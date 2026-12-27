@@ -1,6 +1,6 @@
-import { offlineStorage, CachedPackage } from '../src/services/offlineStorage';
+import { offlineStorage, CachedPackage, sha256Hex } from '../src/services/offlineStorage';
 
-describe('Offline Storage & Verification', () => {
+describe('Offline Storage & SHA-256 Verification', () => {
   const mockPackage: CachedPackage = {
     package_id: 'pkg_kolkata_test',
     area_code: 'kolkata_metro',
@@ -20,7 +20,7 @@ describe('Offline Storage & Verification', () => {
     await offlineStorage.clearOfflineData();
   });
 
-  test('saves and retrieves offline regional package', async () => {
+  test('saves and retrieves offline regional package via SQLite store', async () => {
     await offlineStorage.savePackage(mockPackage);
     const retrieved = await offlineStorage.getPackage('pkg_kolkata_test');
 
@@ -30,16 +30,26 @@ describe('Offline Storage & Verification', () => {
     expect(retrieved?.sha256_checksum).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
   });
 
+  test('computes deterministic SHA-256 and detects bundle tampering', () => {
+    // Empty string SHA-256 FIPS test vector
+    expect(sha256Hex('')).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+
+    const payloadStr = '{"a":1,"b":"kolkata"}';
+    const expected = sha256Hex(payloadStr);
+    expect(offlineStorage.verifyBundleChecksum(payloadStr, expected)).toBe(true);
+    expect(offlineStorage.verifyBundleChecksum('{"a":2,"b":"kolkata"}', expected)).toBe(false);
+  });
+
   test('correctly identifies non-stale vs stale packages based on expiry date', () => {
     const futurePackage: CachedPackage = {
       ...mockPackage,
-      expires_at: new Date(Date.now() + 86400000).toISOString(), // tomorrow
+      expires_at: new Date(Date.now() + 86400000).toISOString(),
     };
     expect(offlineStorage.isPackageStale(futurePackage)).toBe(false);
 
     const pastPackage: CachedPackage = {
       ...mockPackage,
-      expires_at: new Date(Date.now() - 86400000).toISOString(), // yesterday
+      expires_at: new Date(Date.now() - 86400000).toISOString(),
     };
     expect(offlineStorage.isPackageStale(pastPackage)).toBe(true);
   });

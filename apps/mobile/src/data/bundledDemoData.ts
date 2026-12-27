@@ -1,27 +1,18 @@
 import demoJson from './bundledDemoData.json';
 import {
-  PublicIncident,
   AreaSummary,
   CaseDetail,
-  SourceMetadata,
   OfflinePackageMeta,
+  PublicIncident,
+  SourceMetadata,
+  SystemMetadata,
 } from '../types/shared';
 
 export interface BundledDemoData {
-  metadata: {
-    system: string;
-    version: string;
-    dataset_version: string;
-    pilot_area: string;
-    pilot_center: { latitude: number; longitude: number };
-    night_window_hours: { start_ist: number; end_ist: number };
-    small_cell_threshold: number;
-    spatial_precision: string;
-    active_release_cutoff: string;
-  };
+  metadata: SystemMetadata & { dataset_version?: string };
   sources: SourceMetadata[];
   incidents: PublicIncident[];
-  total_incidents: number;
+  total_incidents?: number;
   aggregates: {
     type: string;
     features: any[];

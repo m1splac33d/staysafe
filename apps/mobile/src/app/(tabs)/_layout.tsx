@@ -1,8 +1,12 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Map, Moon, Building2, BookOpen, HardDrive, Settings } from 'lucide-react-native';
+import { BookOpen, Building2, HardDrive, Map, Moon, Settings } from 'lucide-react-native';
+import { t } from '../../data/i18n';
+import { useAppStore } from '../../store/useAppStore';
 
 export default function TabLayout() {
+  const { appLanguage } = useAppStore();
+
   return (
     <Tabs
       screenOptions={{
@@ -10,7 +14,7 @@ export default function TabLayout() {
         headerTintColor: '#ffffff',
         headerTitleStyle: { fontWeight: '700', fontSize: 16 },
         tabBarActiveTintColor: '#1e3a8a',
-        tabBarInactiveTintColor: '#64748b',
+        tabBarInactiveTintColor: '#475569',
         tabBarStyle: {
           backgroundColor: '#ffffff',
           borderTopColor: '#e2e8f0',
@@ -27,42 +31,42 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Explore Map',
+          title: t(appLanguage, 'exploreTab'),
           tabBarIcon: ({ color, size }) => <Map size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="night"
         options={{
-          title: 'Night Lens',
+          title: t(appLanguage, 'nightTab'),
           tabBarIcon: ({ color, size }) => <Moon size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="summary"
         options={{
-          title: 'Area Summary',
+          title: t(appLanguage, 'summaryTab'),
           tabBarIcon: ({ color, size }) => <Building2 size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="sources"
         options={{
-          title: 'Sources',
+          title: t(appLanguage, 'sourcesTab'),
           tabBarIcon: ({ color, size }) => <BookOpen size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="offline"
         options={{
-          title: 'Offline',
+          title: t(appLanguage, 'offlineTab'),
           tabBarIcon: ({ color, size }) => <HardDrive size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Settings',
+          title: t(appLanguage, 'settingsTab'),
           tabBarIcon: ({ color, size }) => <Settings size={size} color={color} />,
         }}
       />

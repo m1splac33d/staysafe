@@ -1,26 +1,38 @@
 /**
  * Bengal Safety Map - Resilient Unified Data Service
  *
- * Implements Zero-Setup End-User Guarantee:
- * - Operates out of the box in "Built-in Offline Demo Mode" using bundled local SQLite data.
- * - When configured with a production API URL, dispatches live queries and syncs data to SQLite.
- * - Automatically falls back to local SQLite on network disconnect or server unavailability.
- * - Never shows blank error screens to end users.
+ * Operates out of the box in Built-in Offline Demo Mode using local SQLite data.
+ * When configured with a verified API URL, dispatches live queries and syncs to SQLite.
+ * Normalizes user-entered URLs and automatically falls back to SQLite when offline.
  */
 
 import {
-  PublicIncident,
   AreaSummary,
   CaseDetail,
-  SourceMetadata,
   OfflinePackageMeta,
+  PublicIncident,
+  SourceMetadata,
 } from '../types/shared';
 import { useAppStore } from '../store/useAppStore';
 import { localDatabase } from './localDatabase';
 
-const FETCH_TIMEOUT_MS = 3500;
+const FETCH_TIMEOUT_MS = 4000;
 
-async function fetchWithTimeout(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<Response> {
+export function normalizeApiBaseUrl(rawUrl: string): string {
+  let clean = (rawUrl || '').trim();
+  while (clean.endsWith('/')) {
+    clean = clean.slice(0, -1);
+  }
+  if (clean.endsWith('/api/v1')) {
+    clean = clean.slice(0, -'/api/v1'.length);
+  }
+  if (clean.endsWith('/api')) {
+    clean = clean.slice(0, -'/api'.length);
+  }
+  return clean;
+}
+
+export async function fetchWithTimeout(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -36,16 +48,15 @@ async function fetchWithTimeout(url: string, timeoutMs = FETCH_TIMEOUT_MS): Prom
 export const api = {
   async getMetadata() {
     const { dataMode, apiUrl, isOfflineSimulated, setConnectionStatus } = useAppStore.getState();
+    const baseUrl = normalizeApiBaseUrl(apiUrl);
 
-    // Mode 1: Built-in Offline Demo or Offline Simulation
-    if (dataMode === 'demo' || !apiUrl || isOfflineSimulated) {
+    if (dataMode === 'demo' || !baseUrl || isOfflineSimulated) {
       setConnectionStatus('offline_demo');
       return localDatabase.getMetadata();
     }
 
-    // Mode 2: Connected Mode with Clean Fallback
     try {
-      const res = await fetchWithTimeout(`${apiUrl}/api/v1/metadata`);
+      const res = await fetchWithTimeout(`${baseUrl}/api/v1/metadata`);
       if (res.ok) {
         setConnectionStatus('connected');
         return await res.json();
@@ -63,16 +74,17 @@ export const api = {
     page = 1
   ): Promise<{ items: PublicIncident[]; total: number }> {
     const { dataMode, apiUrl, isOfflineSimulated, setConnectionStatus } = useAppStore.getState();
+    const baseUrl = normalizeApiBaseUrl(apiUrl);
 
-    if (dataMode === 'demo' || !apiUrl || isOfflineSimulated) {
+    if (dataMode === 'demo' || !baseUrl || isOfflineSimulated) {
       setConnectionStatus('offline_demo');
       return localDatabase.getIncidents(timeFilter, category, page);
     }
 
     try {
-      let url = `${apiUrl}/api/v1/incidents?page=${page}&page_size=50&time_filter=${timeFilter}`;
+      let url = `${baseUrl}/api/v1/incidents?page=${page}&page_size=100&time_filter=${timeFilter}`;
       if (category !== 'all') {
-        url += `&category=${category}`;
+        url += `&category=${encodeURIComponent(category)}`;
       }
       const res = await fetchWithTimeout(url);
       if (res.ok) {
@@ -88,16 +100,17 @@ export const api = {
 
   async getAggregates(timeFilter = 'all', category = 'all') {
     const { dataMode, apiUrl, isOfflineSimulated, setConnectionStatus } = useAppStore.getState();
+    const baseUrl = normalizeApiBaseUrl(apiUrl);
 
-    if (dataMode === 'demo' || !apiUrl || isOfflineSimulated) {
+    if (dataMode === 'demo' || !baseUrl || isOfflineSimulated) {
       setConnectionStatus('offline_demo');
       return localDatabase.getAggregates(timeFilter, category);
     }
 
     try {
-      let url = `${apiUrl}/api/v1/map/aggregates?time_filter=${timeFilter}`;
+      let url = `${baseUrl}/api/v1/map/aggregates?time_filter=${timeFilter}`;
       if (category !== 'all') {
-        url += `&category=${category}`;
+        url += `&category=${encodeURIComponent(category)}`;
       }
       const res = await fetchWithTimeout(url);
       if (res.ok) {
@@ -113,14 +126,15 @@ export const api = {
 
   async getAreaSummary(areaId: string): Promise<AreaSummary> {
     const { dataMode, apiUrl, isOfflineSimulated, setConnectionStatus } = useAppStore.getState();
+    const baseUrl = normalizeApiBaseUrl(apiUrl);
 
-    if (dataMode === 'demo' || !apiUrl || isOfflineSimulated) {
+    if (dataMode === 'demo' || !baseUrl || isOfflineSimulated) {
       setConnectionStatus('offline_demo');
       return localDatabase.getAreaSummary(areaId);
     }
 
     try {
-      const res = await fetchWithTimeout(`${apiUrl}/api/v1/areas/${areaId}/summary`);
+      const res = await fetchWithTimeout(`${baseUrl}/api/v1/areas/${encodeURIComponent(areaId)}/summary`);
       if (res.ok) {
         setConnectionStatus('connected');
         return await res.json();
@@ -134,15 +148,17 @@ export const api = {
 
   async getCaseDetail(casePublicId: string): Promise<CaseDetail> {
     const { dataMode, apiUrl, isOfflineSimulated, setConnectionStatus } = useAppStore.getState();
+    const baseUrl = normalizeApiBaseUrl(apiUrl);
 
-    if (dataMode === 'demo' || !apiUrl || isOfflineSimulated) {
+    if (dataMode === 'demo' || !baseUrl || isOfflineSimulated) {
       setConnectionStatus('offline_demo');
       const localCase = await localDatabase.getCaseDetail(casePublicId);
       if (localCase) return localCase;
+      throw new Error('Case record not found in offline dataset.');
     }
 
     try {
-      const res = await fetchWithTimeout(`${apiUrl}/api/v1/cases/${casePublicId}`);
+      const res = await fetchWithTimeout(`${baseUrl}/api/v1/cases/${encodeURIComponent(casePublicId)}`);
       if (res.ok) {
         setConnectionStatus('connected');
         return await res.json();
@@ -158,14 +174,15 @@ export const api = {
 
   async getSources(): Promise<SourceMetadata[]> {
     const { dataMode, apiUrl, isOfflineSimulated, setConnectionStatus } = useAppStore.getState();
+    const baseUrl = normalizeApiBaseUrl(apiUrl);
 
-    if (dataMode === 'demo' || !apiUrl || isOfflineSimulated) {
+    if (dataMode === 'demo' || !baseUrl || isOfflineSimulated) {
       setConnectionStatus('offline_demo');
       return localDatabase.getSources();
     }
 
     try {
-      const res = await fetchWithTimeout(`${apiUrl}/api/v1/sources`);
+      const res = await fetchWithTimeout(`${baseUrl}/api/v1/sources`);
       if (res.ok) {
         setConnectionStatus('connected');
         return await res.json();
@@ -178,38 +195,53 @@ export const api = {
   },
 
   async getOfflinePackages(): Promise<OfflinePackageMeta[]> {
-    const { dataMode, apiUrl, isOfflineSimulated } = useAppStore.getState();
+    const { dataMode, apiUrl, isOfflineSimulated, setConnectionStatus } = useAppStore.getState();
+    const baseUrl = normalizeApiBaseUrl(apiUrl);
 
-    if (dataMode === 'demo' || !apiUrl || isOfflineSimulated) {
+    if (dataMode === 'demo' || !baseUrl || isOfflineSimulated) {
+      setConnectionStatus('offline_demo');
       return localDatabase.getOfflinePackages();
     }
 
     try {
-      const res = await fetchWithTimeout(`${apiUrl}/api/v1/offline-packages`);
+      const res = await fetchWithTimeout(`${baseUrl}/api/v1/offline-packages`);
       if (res.ok) {
+        setConnectionStatus('connected');
         return await res.json();
       }
       throw new Error(`HTTP ${res.status}`);
     } catch {
+      setConnectionStatus('cached_fallback');
       return localDatabase.getOfflinePackages();
     }
   },
 
-  async downloadOfflinePackage(packageId: string) {
-    const { dataMode, apiUrl, isOfflineSimulated } = useAppStore.getState();
+  async downloadOfflinePackage(packageId: string): Promise<{ bundle: any; rawText: string; headerChecksum: string | null }> {
+    const { dataMode, apiUrl, isOfflineSimulated, setConnectionStatus } = useAppStore.getState();
+    const baseUrl = normalizeApiBaseUrl(apiUrl);
 
-    if (dataMode === 'demo' || !apiUrl || isOfflineSimulated) {
-      return localDatabase.getOfflineBundle(packageId);
+    if (dataMode === 'demo' || !baseUrl || isOfflineSimulated) {
+      setConnectionStatus('offline_demo');
+      const bundle = await localDatabase.getOfflineBundle(packageId);
+      return { bundle, rawText: JSON.stringify(bundle), headerChecksum: null };
     }
 
     try {
-      const res = await fetchWithTimeout(`${apiUrl}/api/v1/offline-packages/${packageId}/download`);
+      const res = await fetchWithTimeout(`${baseUrl}/api/v1/offline-packages/${encodeURIComponent(packageId)}/download`, 12000);
       if (res.ok) {
-        return await res.json();
+        setConnectionStatus('connected');
+        const rawText = await res.text();
+        return {
+          bundle: JSON.parse(rawText),
+          rawText,
+          headerChecksum: res.headers.get('X-Checksum-SHA256'),
+        };
       }
       throw new Error(`HTTP ${res.status}`);
     } catch {
-      return localDatabase.getOfflineBundle(packageId);
+      setConnectionStatus('cached_fallback');
+      const bundle = await localDatabase.getOfflineBundle(packageId);
+      return { bundle, rawText: JSON.stringify(bundle), headerChecksum: null };
     }
   },
 };

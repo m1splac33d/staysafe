@@ -1,29 +1,43 @@
 import React from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
   ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
+import { Clock, Moon, Search, Sun } from 'lucide-react-native';
+import MobileMap from '../../components/MobileMap';
+import { t } from '../../data/i18n';
 import { api } from '../../services/api';
 import { useAppStore } from '../../store/useAppStore';
-import MobileMap from '../../components/MobileMap';
-import { Filter, Moon, Sun, Clock } from 'lucide-react-native';
 
 const CATEGORIES = [
   { code: 'all', label: 'All Categories' },
   { code: 'property_theft', label: 'Property Theft' },
   { code: 'traffic_road_safety', label: 'Road & Traffic' },
+  { code: 'public_disturbance', label: 'Public Disturbance' },
+  { code: 'substance_narcotics', label: 'Substance Offense' },
+  { code: 'financial_fraud_cyber', label: 'Cyber & Fraud' },
   { code: 'assault_physical_violence', label: 'Physical Assault' },
   { code: 'sexual_offenses_harassment', label: 'Sexual Offenses (Suppressed)' },
   { code: 'domestic_violence_family', label: 'Domestic Violence (Suppressed)' },
+  { code: 'offenses_against_minors', label: 'Minors / POCSO (Suppressed)' },
 ];
 
 export default function ExploreMapScreen() {
-  const { timeFilter, setTimeFilter, categoryFilter, setCategoryFilter } = useAppStore();
+  const {
+    timeFilter,
+    setTimeFilter,
+    categoryFilter,
+    setCategoryFilter,
+    searchQuery,
+    setSearchQuery,
+    appLanguage,
+  } = useAppStore();
 
   const { data: incidentsData, isLoading: loadingIncidents } = useQuery({
     queryKey: ['incidents', timeFilter, categoryFilter],
@@ -35,14 +49,35 @@ export default function ExploreMapScreen() {
     queryFn: () => api.getAggregates(timeFilter, categoryFilter),
   });
 
-  const incidents = incidentsData?.items || [];
+  const rawIncidents = incidentsData?.items || [];
+  const q = searchQuery.trim().toLowerCase();
+  const incidents = q
+    ? rawIncidents.filter(
+        (inc) =>
+          inc.category_name.toLowerCase().includes(q) ||
+          inc.administrative_area_name.toLowerCase().includes(q) ||
+          inc.district_name.toLowerCase().includes(q) ||
+          inc.public_id.toLowerCase().includes(q)
+      )
+    : rawIncidents;
   const aggregates = aggregatesData?.features || [];
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Time Filter Pills */}
       <View style={styles.filterSection}>
-        <Text style={styles.filterTitle}>Time Filter:</Text>
+        <View style={styles.searchBox}>
+          <Search size={14} color="#475569" />
+          <TextInput
+            style={styles.searchInput}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={t(appLanguage, 'searchPlaceholder')}
+            placeholderTextColor="#64748b"
+            accessibilityLabel="Search incidents by ward, district, ID, or category"
+          />
+        </View>
+
+        <Text style={styles.filterTitle}>Time Window Filter:</Text>
         <View style={styles.pillRow}>
           <TouchableOpacity
             style={[styles.pill, timeFilter === 'all' && styles.pillActive]}
@@ -69,7 +104,6 @@ export default function ExploreMapScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Category Filter Horizontal Scroll */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catScroll}>
           {CATEGORIES.map((c) => (
             <TouchableOpacity
@@ -78,14 +112,13 @@ export default function ExploreMapScreen() {
               onPress={() => setCategoryFilter(c.code)}
             >
               <Text style={[styles.catText, categoryFilter === c.code && styles.catTextActive]}>
-                {c.label}
+                {c.code === 'all' ? t(appLanguage, 'allCategories') : c.label}
               </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
       </View>
 
-      {/* Interactive Map & Spatial Clusters */}
       {loadingIncidents ? (
         <View style={styles.loaderContainer}>
           <ActivityIndicator size="large" color="#1e3a8a" />
@@ -99,13 +132,8 @@ export default function ExploreMapScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f8fafc',
-  },
-  content: {
-    padding: 12,
-  },
+  container: { flex: 1, backgroundColor: '#f8fafc' },
+  content: { padding: 12 },
   filterSection: {
     marginBottom: 12,
     backgroundColor: '#ffffff',
@@ -114,68 +142,48 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e2e8f0',
   },
-  filterTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#475569',
-    marginBottom: 6,
-  },
-  pillRow: {
+  searchBox: {
     flexDirection: 'row',
-    gap: 6,
-    marginBottom: 8,
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginBottom: 10,
   },
+  searchInput: { flex: 1, fontSize: 12, color: '#0f172a', paddingVertical: 2 },
+  filterTitle: { fontSize: 11, fontWeight: '700', color: '#475569', marginBottom: 6 },
+  pillRow: { flexDirection: 'row', gap: 6, marginBottom: 8 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: 6,
     backgroundColor: '#f1f5f9',
     gap: 4,
   },
-  pillActive: {
-    backgroundColor: '#1e3a8a',
-  },
-  pillActiveNight: {
-    backgroundColor: '#0f172a',
-  },
-  pillText: {
-    fontSize: 11,
-    color: '#334155',
-    fontWeight: '600',
-  },
-  pillTextActive: {
-    color: '#ffffff',
-  },
-  pillTextActiveNight: {
-    color: '#fef08a',
-  },
-  catScroll: {
-    flexDirection: 'row',
-  },
+  pillActive: { backgroundColor: '#1e3a8a' },
+  pillActiveNight: { backgroundColor: '#0f172a' },
+  pillText: { fontSize: 11, color: '#334155', fontWeight: '600' },
+  pillTextActive: { color: '#ffffff' },
+  pillTextActiveNight: { color: '#fef08a' },
+  catScroll: { flexDirection: 'row' },
   catBadge: {
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: '#cbd5e1',
     marginRight: 6,
     backgroundColor: '#ffffff',
   },
-  catBadgeActive: {
-    borderColor: '#1e3a8a',
-    backgroundColor: '#eff6ff',
-  },
-  catText: {
-    fontSize: 10,
-    color: '#475569',
-    fontWeight: '500',
-  },
-  catTextActive: {
-    color: '#1e3a8a',
-    fontWeight: '700',
-  },
+  catBadgeActive: { borderColor: '#1e3a8a', backgroundColor: '#eff6ff' },
+  catText: { fontSize: 10, color: '#475569', fontWeight: '500' },
+  catTextActive: { color: '#1e3a8a', fontWeight: '700' },
   loaderContainer: {
     height: 380,
     justifyContent: 'center',
@@ -185,9 +193,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e2e8f0',
   },
-  loaderText: {
-    fontSize: 12,
-    color: '#64748b',
-    marginTop: 8,
-  },
+  loaderText: { fontSize: 12, color: '#475569', marginTop: 8 },
 });

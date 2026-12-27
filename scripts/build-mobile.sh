@@ -22,14 +22,15 @@ fi
 
 if [ "$TARGET" = "export" ]; then
     echo "Step 3: Exporting Android production bundle..."
-    npx --prefix apps/mobile expo export --platform android --output-dir dist-android
+    (cd apps/mobile && npx expo export --platform android --output-dir dist-android)
     echo "Export complete: apps/mobile/dist-android"
     exit 0
 fi
 
 if [ "$TARGET" = "apk" ]; then
     echo "Step 3: Generating native Android project..."
-    npx --prefix apps/mobile expo prebuild --platform android --no-install
+    (cd apps/mobile && npx expo prebuild --platform android --no-install)
+    python3 scripts/configure_android_release.py
     echo "Step 4: Compiling Android APK with Gradle..."
     (cd apps/mobile/android && ./gradlew assembleDebug)
     echo "APK build complete: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"

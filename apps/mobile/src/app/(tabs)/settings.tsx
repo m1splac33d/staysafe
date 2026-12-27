@@ -1,47 +1,54 @@
 import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Alert,
   ActivityIndicator,
+  Alert,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../services/api';
-import { useAppStore } from '../../store/useAppStore';
-import { localDatabase } from '../../services/localDatabase';
 import {
-  Settings,
+  Check,
+  Database,
+  FileText,
   Languages,
+  RotateCcw,
   Server,
   Shield,
-  FileText,
-  RotateCcw,
-  Check,
   Sparkles,
   Wifi,
-  WifiOff,
-  Database,
-  RefreshCw,
 } from 'lucide-react-native';
+import { api, fetchWithTimeout, normalizeApiBaseUrl } from '../../services/api';
+import { localDatabase } from '../../services/localDatabase';
+import { useAppStore } from '../../store/useAppStore';
 
 export default function SettingsScreen() {
   const queryClient = useQueryClient();
   const {
     dataMode,
     setDataMode,
-    connectionStatus,
+    setConnectionStatus,
     apiUrl,
     setApiUrl,
+    setDatasetVersion,
     appLanguage,
     setAppLanguage,
   } = useAppStore();
 
   const [inputUrl, setInputUrl] = useState(apiUrl);
   const [isTesting, setIsTesting] = useState(false);
+  const [statusNotice, setStatusNotice] = useState<{ type: 'ok' | 'warn'; text: string } | null>(null);
+
+  const notify = (title: string, message: string, type: 'ok' | 'warn' = 'ok') => {
+    setStatusNotice({ type, text: `${title}: ${message}` });
+    if (Platform.OS !== 'web') {
+      Alert.alert(title, message);
+    }
+  };
 
   const { data: metadata } = useQuery({
     queryKey: ['metadata'],
@@ -52,42 +59,69 @@ export default function SettingsScreen() {
     setDataMode(mode);
     queryClient.invalidateQueries();
     if (mode === 'demo') {
-      Alert.alert(
-        'Offline Demo Mode Active',
-        'App is now operating entirely offline using bundled synthetic demo records. No backend connection is required.'
-      );
+      setConnectionStatus('offline_demo');
+      notify('Offline Demo Mode Active', 'Operating offline using bundled synthetic demo records.', 'ok');
+    }
+  };
+
+  const handleUrlBlur = () => {
+    const normalized = normalizeApiBaseUrl(inputUrl);
+    if (normalized !== inputUrl) {
+      setInputUrl(normalized);
     }
   };
 
   const handleSaveAndSync = async () => {
-    const trimmed = inputUrl.trim();
-    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
-      Alert.alert('Invalid Endpoint', 'API URL must begin with http:// or https://');
+    const normalized = normalizeApiBaseUrl(inputUrl);
+    setInputUrl(normalized);
+    if (!normalized.startsWith('http://') && !normalized.startsWith('https://')) {
+      notify('Invalid Endpoint', 'API URL must begin with http:// or https://', 'warn');
       return;
     }
 
     setIsTesting(true);
-    setApiUrl(trimmed);
+    setApiUrl(normalized);
     setDataMode('connected');
 
     try {
-      const res = await fetch(`${trimmed}/api/v1/metadata`, { signal: AbortSignal.timeout(4000) });
-      if (res.ok) {
-        const meta = await res.json();
-        Alert.alert(
-          'Connected Successfully',
-          `Connected to verified host!\nDataset Version: ${meta.dataset_version || 'Production'}`
-        );
-      } else {
-        Alert.alert(
-          'Server Error',
-          `Server returned HTTP ${res.status}. Falling back safely to local cached records.`
+      const metaRes = await fetchWithTimeout(`${normalized}/api/v1/metadata`, 5000);
+      if (!metaRes.ok) {
+        throw new Error(`Server returned HTTP ${metaRes.status}`);
+      }
+      const meta = await metaRes.json();
+      const releaseVersion = meta.active_release_version || meta.dataset_version || 'live_api';
+
+      // Sync real inference endpoints into SQLite so offline fallback reflects verified records
+      const [incRes, aggRes, srcRes] = await Promise.all([
+        fetchWithTimeout(`${normalized}/api/v1/incidents?page_size=100`, 5000),
+        fetchWithTimeout(`${normalized}/api/v1/map/aggregates`, 5000),
+        fetchWithTimeout(`${normalized}/api/v1/sources`, 5000),
+      ]);
+
+      if (incRes.ok && aggRes.ok && srcRes.ok) {
+        const incJson = await incRes.json();
+        const aggJson = await aggRes.json();
+        const srcJson = await srcRes.json();
+        await localDatabase.updateWithRemoteData(
+          releaseVersion,
+          incJson.items || [],
+          aggJson,
+          {},
+          srcJson || [],
+          undefined,
+          meta
         );
       }
+
+      setDatasetVersion(releaseVersion);
+      setConnectionStatus('connected');
+      notify('Connected & Synced', `Verified host reachable. Release: ${releaseVersion}`, 'ok');
     } catch (err: any) {
-      Alert.alert(
+      setConnectionStatus('cached_fallback');
+      notify(
         'Offline Fallback Active',
-        `Could not reach ${trimmed}.\n\nThe app will continue working seamlessly using local offline records.`
+        `Could not reach ${normalized} (${err?.message || 'network error'}). Continuing with local SQLite records.`,
+        'warn'
       );
     } finally {
       setIsTesting(false);
@@ -95,25 +129,34 @@ export default function SettingsScreen() {
     }
   };
 
-  const handleResetToBundled = () => {
-    localDatabase.resetToBundledDemo();
+  const handleResetToBundled = async () => {
+    await localDatabase.resetToBundledDemo();
     setDataMode('demo');
+    setConnectionStatus('offline_demo');
+    setDatasetVersion('synthetic_demo_v1');
     setInputUrl('');
     setApiUrl('');
     queryClient.invalidateQueries();
-    Alert.alert('Reset Complete', 'All settings and data have been restored to the initial bundled offline demo state.');
+    notify('Reset Complete', 'Restored initial bundled synthetic offline dataset.', 'ok');
   };
+
+  const activeRelease = metadata?.active_release_version || metadata?.dataset_version || 'synthetic_demo_v1';
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Operating Mode Selector */}
+      {statusNotice && (
+        <View style={[styles.noticeBanner, statusNotice.type === 'warn' ? styles.noticeWarn : styles.noticeOk]}>
+          <Text style={styles.noticeText}>{statusNotice.text}</Text>
+        </View>
+      )}
+
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <Database size={16} color="#1e3a8a" />
           <Text style={styles.cardTitle}>Operating Mode</Text>
         </View>
         <Text style={styles.cardSubtitle}>
-          Choose how the app receives data. Release builds run in Built-in Offline Demo Mode by default with zero setup required.
+          Release builds start in Built-in Offline Demo Mode with zero setup required.
         </Text>
 
         <View style={styles.modeToggleGroup}>
@@ -139,7 +182,6 @@ export default function SettingsScreen() {
         </View>
       </View>
 
-      {/* Mode Status Banner Card */}
       {dataMode === 'demo' ? (
         <View style={[styles.card, styles.demoStatusCard]}>
           <View style={styles.cardHeader}>
@@ -147,20 +189,19 @@ export default function SettingsScreen() {
             <Text style={[styles.cardTitle, { color: '#92400e' }]}>Built-in Offline Demo Active</Text>
           </View>
           <Text style={styles.demoNoticeText}>
-            • <Text style={styles.bold}>Zero Setup Required:</Text> Fully functional offline. No server, Docker, API keys, or user login needed.
-            {'\n'}• <Text style={styles.bold}>Synthetic Data:</Text> Clearly labelled demonstration fixtures. Not real incident records.
-            {'\n'}• <Text style={styles.bold}>Release Build Date:</Text> September 2026 (v1.0.0-demo).
+            • <Text style={styles.bold}>Zero Setup Required:</Text> Functional offline with no server or API keys needed.
+            {'\n'}• <Text style={styles.bold}>Synthetic Data:</Text> Fictional pilot fixtures. Not real incident records.
+            {'\n'}• <Text style={styles.bold}>Active Release:</Text> {activeRelease}
           </Text>
         </View>
       ) : (
-        /* Connected Mode Endpoint Configuration */
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Server size={16} color="#0f766e" />
             <Text style={styles.cardTitle}>Production API Endpoint</Text>
           </View>
           <Text style={styles.cardSubtitle}>
-            Configure the verified open civic safety backend. Automatically falls back to local SQLite if offline.
+            Configure the verified civic safety API host. Falls back to SQLite automatically if offline.
           </Text>
 
           <View style={styles.inputContainer}>
@@ -168,19 +209,16 @@ export default function SettingsScreen() {
               style={styles.textInput}
               value={inputUrl}
               onChangeText={setInputUrl}
+              onBlur={handleUrlBlur}
               autoCapitalize="none"
               autoCorrect={false}
               placeholder="https://api.staysafe-bengal.org"
             />
-            <TouchableOpacity
-              style={styles.syncBtn}
-              onPress={handleSaveAndSync}
-              disabled={isTesting}
-            >
+            <TouchableOpacity style={styles.syncBtn} onPress={handleSaveAndSync} disabled={isTesting}>
               {isTesting ? (
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
-                <Text style={styles.syncBtnText}>Test & Sync</Text>
+                <Text style={styles.syncBtnText}>Test &amp; Sync</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -190,26 +228,25 @@ export default function SettingsScreen() {
               style={styles.presetChip}
               onPress={() => setInputUrl('https://api.staysafe-bengal.org')}
             >
-              <Text style={styles.presetText}>Official Production API</Text>
+              <Text style={styles.presetText}>Official HTTPS Endpoint</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.presetChip}
               onPress={() => setInputUrl('http://10.0.2.2:8000')}
             >
-              <Text style={styles.presetText}>Emulator Localhost (10.0.2.2)</Text>
+              <Text style={styles.presetText}>Dev Emulator (10.0.2.2)</Text>
             </TouchableOpacity>
           </View>
         </View>
       )}
 
-      {/* Language Selector */}
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <Languages size={16} color="#1e3a8a" />
           <Text style={styles.cardTitle}>App Language / ভাষা</Text>
         </View>
         <Text style={styles.cardSubtitle}>
-          Select interface language. Bengali strings are initialized for civic accessibility.
+          Switch primary navigation, emergency banner, and lens labels between English and Bengali.
         </Text>
 
         <View style={styles.langRow}>
@@ -218,9 +255,7 @@ export default function SettingsScreen() {
             onPress={() => setAppLanguage('en')}
           >
             {appLanguage === 'en' && <Check size={12} color="#ffffff" style={{ marginRight: 4 }} />}
-            <Text style={[styles.langText, appLanguage === 'en' && styles.langTextActive]}>
-              English (EN)
-            </Text>
+            <Text style={[styles.langText, appLanguage === 'en' && styles.langTextActive]}>English (EN)</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -228,36 +263,33 @@ export default function SettingsScreen() {
             onPress={() => setAppLanguage('bn')}
           >
             {appLanguage === 'bn' && <Check size={12} color="#ffffff" style={{ marginRight: 4 }} />}
-            <Text style={[styles.langText, appLanguage === 'bn' && styles.langTextActive]}>
-              বাংলা (Bengali - BN)
-            </Text>
+            <Text style={[styles.langText, appLanguage === 'bn' && styles.langTextActive]}>বাংলা (Bengali)</Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Dataset & Metadata Info */}
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <FileText size={16} color="#1e293b" />
-          <Text style={styles.cardTitle}>Dataset & Build Metadata</Text>
+          <Text style={styles.cardTitle}>Dataset &amp; Build Metadata</Text>
         </View>
 
         <View style={styles.metaGrid}>
+          <View style={styles.metaRow}>
+            <Text style={styles.metaLabel}>Package ID:</Text>
+            <Text style={styles.metaValue}>org.civictech.bengalsafetymap</Text>
+          </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>App Release:</Text>
             <Text style={styles.metaValue}>1.0.0 (Expo SDK 52)</Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Operating Mode:</Text>
-            <Text style={styles.metaValue}>{dataMode === 'demo' ? 'Offline Demo (Bundled)' : 'Connected'}</Text>
+            <Text style={styles.metaValue}>{dataMode === 'demo' ? 'Offline Demo (SQLite)' : 'Connected'}</Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Dataset Version:</Text>
-            <Text style={styles.metaValue}>{metadata?.dataset_version || 'synthetic_demo_v1'}</Text>
-          </View>
-          <View style={styles.metaRow}>
-            <Text style={styles.metaLabel}>Night Time Definition:</Text>
-            <Text style={styles.metaValue}>20:00 - 05:00 IST</Text>
+            <Text style={styles.metaValue}>{activeRelease}</Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Privacy Threshold:</Text>
@@ -266,22 +298,21 @@ export default function SettingsScreen() {
         </View>
 
         <TouchableOpacity style={styles.resetBtn} onPress={handleResetToBundled}>
-          <RotateCcw size={13} color="#64748b" style={{ marginRight: 4 }} />
+          <RotateCcw size={13} color="#475569" style={{ marginRight: 4 }} />
           <Text style={styles.resetBtnText}>Restore Initial Bundled Demo State</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Ethics & Data Charter */}
       <View style={[styles.card, styles.charterCard]}>
         <View style={styles.cardHeader}>
           <Shield size={16} color="#0f766e" />
-          <Text style={[styles.cardTitle, { color: '#0f766e' }]}>Ethics & Data Charter</Text>
+          <Text style={[styles.cardTitle, { color: '#0f766e' }]}>Ethics &amp; Data Charter</Text>
         </View>
         <Text style={styles.charterText}>
-          • <Text style={styles.bold}>Non-Stigmatization:</Text> No community, neighborhood, or group is classified as unsafe.
-          {'\n'}• <Text style={styles.bold}>No Predictive Policing:</Text> Historical reports are never used to forecast individual crime or rate danger.
-          {'\n'}• <Text style={styles.bold}>No Dossiers:</Text> Individual accused or victim identities are strictly excluded.
-          {'\n'}• <Text style={styles.bold}>Procedural Honesty:</Text> An allegation or FIR is never conflated with a legal conviction.
+          • <Text style={styles.bold}>Non-Stigmatization:</Text> No community or neighborhood is rated as unsafe.
+          {'\n'}• <Text style={styles.bold}>No Predictive Policing:</Text> Historical reports never forecast danger.
+          {'\n'}• <Text style={styles.bold}>No Dossiers:</Text> Accused or victim identities are strictly excluded.
+          {'\n'}• <Text style={styles.bold}>Procedural Honesty:</Text> An allegation or FIR is never conflated with guilt.
         </Text>
       </View>
     </ScrollView>
@@ -289,13 +320,12 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f8fafc',
-  },
-  content: {
-    padding: 14,
-  },
+  container: { flex: 1, backgroundColor: '#f8fafc' },
+  content: { padding: 14 },
+  noticeBanner: { padding: 10, borderRadius: 8, borderWidth: 1, marginBottom: 12 },
+  noticeOk: { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' },
+  noticeWarn: { backgroundColor: '#fffbeb', borderColor: '#fde68a' },
+  noticeText: { fontSize: 11, color: '#0f172a', fontWeight: '600' },
   card: {
     backgroundColor: '#ffffff',
     borderRadius: 10,
@@ -304,27 +334,10 @@ const styles = StyleSheet.create({
     borderColor: '#e2e8f0',
     marginBottom: 14,
   },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  cardTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0f172a',
-    marginLeft: 6,
-  },
-  cardSubtitle: {
-    fontSize: 11,
-    color: '#64748b',
-    marginBottom: 10,
-    lineHeight: 16,
-  },
-  modeToggleGroup: {
-    flexDirection: 'row',
-    gap: 8,
-  },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
+  cardTitle: { fontSize: 13, fontWeight: '700', color: '#0f172a', marginLeft: 6 },
+  cardSubtitle: { fontSize: 11, color: '#475569', marginBottom: 10, lineHeight: 16 },
+  modeToggleGroup: { flexDirection: 'row', gap: 8 },
   modeButton: {
     flex: 1,
     flexDirection: 'row',
@@ -338,58 +351,26 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8fafc',
     gap: 6,
   },
-  modeButtonActive: {
-    backgroundColor: '#1e3a8a',
-    borderColor: '#1e3a8a',
-  },
-  modeButtonText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  modeButtonTextActive: {
-    color: '#ffffff',
-  },
-  demoStatusCard: {
-    backgroundColor: '#fffbeb',
-    borderColor: '#fde68a',
-  },
-  demoNoticeText: {
-    fontSize: 11,
-    lineHeight: 18,
-    color: '#92400e',
-  },
-  langRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
+  modeButtonActive: { backgroundColor: '#1e3a8a', borderColor: '#1e3a8a' },
+  modeButtonText: { fontSize: 11, fontWeight: '600', color: '#334155' },
+  modeButtonTextActive: { color: '#ffffff' },
+  demoStatusCard: { backgroundColor: '#fffbeb', borderColor: '#fde68a' },
+  demoNoticeText: { fontSize: 11, lineHeight: 18, color: '#92400e' },
+  langRow: { flexDirection: 'row', gap: 8 },
   langChip: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: '#cbd5e1',
     backgroundColor: '#f8fafc',
   },
-  langChipActive: {
-    backgroundColor: '#1e3a8a',
-    borderColor: '#1e3a8a',
-  },
-  langText: {
-    fontSize: 11,
-    color: '#334155',
-    fontWeight: '600',
-  },
-  langTextActive: {
-    color: '#ffffff',
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 8,
-  },
+  langChipActive: { backgroundColor: '#1e3a8a', borderColor: '#1e3a8a' },
+  langText: { fontSize: 11, color: '#334155', fontWeight: '600' },
+  langTextActive: { color: '#ffffff' },
+  inputContainer: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   textInput: {
     flex: 1,
     backgroundColor: '#f8fafc',
@@ -409,68 +390,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 6,
   },
-  syncBtnText: {
-    color: '#ffffff',
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  presetRow: {
-    flexDirection: 'row',
-    gap: 6,
-    flexWrap: 'wrap',
-  },
-  presetChip: {
-    backgroundColor: '#f1f5f9',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-  },
-  presetText: {
-    fontSize: 10,
-    color: '#475569',
-  },
-  metaGrid: {
-    backgroundColor: '#f8fafc',
-    padding: 8,
-    borderRadius: 6,
-    gap: 5,
-    marginBottom: 10,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  metaLabel: {
-    fontSize: 10,
-    color: '#64748b',
-  },
-  metaValue: {
-    fontSize: 10,
-    color: '#1e293b',
-    fontWeight: '600',
-  },
-  resetBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    paddingTop: 4,
-  },
-  resetBtnText: {
-    fontSize: 11,
-    color: '#64748b',
-    fontWeight: '500',
-  },
-  charterCard: {
-    backgroundColor: '#f0fdfa',
-    borderColor: '#ccfbf1',
-    marginBottom: 24,
-  },
-  charterText: {
-    fontSize: 11,
-    lineHeight: 18,
-    color: '#134e4a',
-  },
-  bold: {
-    fontWeight: '700',
-  },
+  syncBtnText: { color: '#ffffff', fontSize: 11, fontWeight: '600' },
+  presetRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  presetChip: { backgroundColor: '#f1f5f9', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 4 },
+  presetText: { fontSize: 10, color: '#334155', fontWeight: '500' },
+  metaGrid: { backgroundColor: '#f8fafc', padding: 8, borderRadius: 6, gap: 5, marginBottom: 10 },
+  metaRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  metaLabel: { fontSize: 10, color: '#475569' },
+  metaValue: { fontSize: 10, color: '#0f172a', fontWeight: '600' },
+  resetBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingTop: 4 },
+  resetBtnText: { fontSize: 11, color: '#475569', fontWeight: '600' },
+  charterCard: { backgroundColor: '#f0fdfa', borderColor: '#ccfbf1', marginBottom: 24 },
+  charterText: { fontSize: 11, lineHeight: 18, color: '#134e4a' },
+  bold: { fontWeight: '700' },
 });

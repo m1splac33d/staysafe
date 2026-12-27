@@ -1,18 +1,18 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Sparkles, Wifi, WifiOff, Database } from 'lucide-react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Sparkles, Wifi, WifiOff } from 'lucide-react-native';
+import { t } from '../data/i18n';
 import { useAppStore } from '../store/useAppStore';
 
 export default function SyntheticBadge() {
-  const { dataMode, connectionStatus } = useAppStore();
+  const { dataMode, connectionStatus, datasetVersion, appLanguage } = useAppStore();
 
   if (dataMode === 'demo' || connectionStatus === 'offline_demo') {
     return (
       <View style={[styles.container, styles.demoContainer]}>
         <Sparkles size={11} color="#78350f" style={styles.icon} />
         <Text style={styles.demoText}>
-          <Text style={styles.bold}>Demo data — </Text>
-          synthetic, not real incident data. Built-in offline dataset (v1.0.0 • Sep 2026).
+          {t(appLanguage, 'demoBanner')} ({datasetVersion})
         </Text>
       </View>
     );
@@ -22,10 +22,7 @@ export default function SyntheticBadge() {
     return (
       <View style={[styles.container, styles.cachedContainer]}>
         <WifiOff size={11} color="#1e3a8a" style={styles.icon} />
-        <Text style={styles.cachedText}>
-          <Text style={styles.bold}>Offline Mode: </Text>
-          Displaying locally cached verified records. Network unavailable.
-        </Text>
+        <Text style={styles.cachedText}>{t(appLanguage, 'offlineBanner')}</Text>
       </View>
     );
   }
@@ -34,8 +31,7 @@ export default function SyntheticBadge() {
     <View style={[styles.container, styles.connectedContainer]}>
       <Wifi size={11} color="#065f46" style={styles.icon} />
       <Text style={styles.connectedText}>
-        <Text style={styles.bold}>Connected Mode: </Text>
-        Verified public safety data feed active.
+        {t(appLanguage, 'connectedBanner')} ({datasetVersion})
       </Text>
     </View>
   );
@@ -50,43 +46,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderBottomWidth: 1,
   },
-  icon: {
-    marginRight: 6,
-  },
-  bold: {
-    fontWeight: '700',
-  },
-  demoContainer: {
-    backgroundColor: '#fef3c7',
-    borderBottomColor: '#fde68a',
-  },
-  demoText: {
-    color: '#92400e',
-    fontSize: 10,
-    fontWeight: '500',
-    textAlign: 'center',
-    flexShrink: 1,
-  },
-  cachedContainer: {
-    backgroundColor: '#eff6ff',
-    borderBottomColor: '#bfdbfe',
-  },
-  cachedText: {
-    color: '#1e3a8a',
-    fontSize: 10,
-    fontWeight: '500',
-    textAlign: 'center',
-    flexShrink: 1,
-  },
-  connectedContainer: {
-    backgroundColor: '#ecfdf5',
-    borderBottomColor: '#a7f3d0',
-  },
-  connectedText: {
-    color: '#065f46',
-    fontSize: 10,
-    fontWeight: '500',
-    textAlign: 'center',
-    flexShrink: 1,
-  },
+  icon: { marginRight: 6 },
+  demoContainer: { backgroundColor: '#fef3c7', borderBottomColor: '#fde68a' },
+  demoText: { color: '#92400e', fontSize: 10, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
+  cachedContainer: { backgroundColor: '#eff6ff', borderBottomColor: '#bfdbfe' },
+  cachedText: { color: '#1e3a8a', fontSize: 10, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
+  connectedContainer: { backgroundColor: '#ecfdf5', borderBottomColor: '#a7f3d0' },
+  connectedText: { color: '#065f46', fontSize: 10, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
 });

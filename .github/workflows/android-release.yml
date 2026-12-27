@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build_type:
-        description: 'Build target: apk (direct sideload) or aab (Google Play)'
+        description: 'Build target: apk (direct sideload), aab (Google Play), or both'
         required: true
         default: 'apk'
         type: choice
@@ -12,6 +12,11 @@ on:
           - apk
           - aab
           - both
+      allow_unsigned_debug:
+        description: 'Allow debug-signed test build if release keystore secrets are not yet configured'
+        required: false
+        default: false
+        type: boolean
   push:
     tags:
       - 'v*.*.*'
@@ -60,18 +65,26 @@ jobs:
         working-directory: apps/mobile
         run: npx expo prebuild --platform android --no-install
 
-      - name: Create Release Signing Keystore
-        working-directory: apps/mobile/android/app
+      - name: Decode Persistent Release Signing Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          keytool -genkey -v \
-            -keystore release.keystore \
-            -alias bengalsafety \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -storepass bengalsafetypass \
-            -keypass bengalsafetypass \
-            -dname "CN=Bengal Safety Map, OU=CivicTech, O=Bengal Safety Map, L=Kolkata, ST=West Bengal, C=IN"
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            if [ "${{ startsWith(github.ref, 'refs/tags/v') }}" = "true" ] || [ "${{ github.event.inputs.allow_unsigned_debug }}" != "true" ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing. Refusing to mint an ephemeral keystore that breaks upgrades and 2027 Android Developer Verification."
+              exit 1
+            fi
+            echo "::warning::Running manual debug-signed test build because allow_unsigned_debug=true and keystore secrets are unset."
+          else
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > apps/mobile/android/app/release.keystore
+            echo "BSM_UPLOAD_STORE_FILE=release.keystore" >> $GITHUB_ENV
+            echo "BSM_UPLOAD_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> $GITHUB_ENV
+            echo "BSM_UPLOAD_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> $GITHUB_ENV
+            echo "BSM_UPLOAD_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> $GITHUB_ENV
+          fi
 
       - name: Configure Gradle Signing & Kotlin 1.9.25 Compatibility
         run: python3 scripts/configure_android_release.py
@@ -81,17 +94,10 @@ jobs:
         working-directory: apps/mobile/android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease -PkotlinVersion=1.9.25 -Pandroid.kotlinVersion=1.9.25 -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m" --no-daemon
-          ls -la app/build/outputs/apk/release/
-          if [ -f app/build/outputs/apk/release/app-arm64-v8a-release.apk ]; then
-            cp app/build/outputs/apk/release/app-arm64-v8a-release.apk ../../../bengal-safety-map-arm64.apk
-          fi
-          if [ -f app/build/outputs/apk/release/app-universal-release.apk ]; then
-            cp app/build/outputs/apk/release/app-universal-release.apk ../../../bengal-safety-map-universal.apk
-            cp app/build/outputs/apk/release/app-universal-release.apk ../../../bengal-safety-map.apk
-          elif [ -f app/build/outputs/apk/release/app-release.apk ]; then
-            cp app/build/outputs/apk/release/app-release.apk ../../../bengal-safety-map.apk
-          fi
+          ./gradlew assembleRelease -PenableAbiSplits=true -PkotlinVersion=1.9.25 -Pandroid.kotlinVersion=1.9.25 -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m" --no-daemon
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk ../../../bengal-safety-map-arm64.apk
+          cp app/build/outputs/apk/release/app-universal-release.apk ../../../bengal-safety-map-universal.apk
+          cp app/build/outputs/apk/release/app-universal-release.apk ../../../bengal-safety-map.apk
 
       - name: Build Android AAB (Release Bundle for Google Play)
         if: ${{ github.event.inputs.build_type == 'aab' || github.event.inputs.build_type == 'both' || github.event.inputs.build_type == null }}
@@ -101,7 +107,19 @@ jobs:
           ./gradlew bundleRelease -PkotlinVersion=1.9.25 -Pandroid.kotlinVersion=1.9.25 -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m" --no-daemon
           cp app/build/outputs/bundle/release/app-release.aab ../../../bengal-safety-map.aab
 
-      - name: Upload Signed APK to GitHub Artifacts
+      - name: Verify APK Signing Certificates & Generate SHA256SUMS
+        env:
+          EXPECTED_ANDROID_CERT_SHA256: ${{ secrets.EXPECTED_ANDROID_CERT_SHA256 }}
+        run: |
+          TARGETS=""
+          for f in bengal-safety-map-arm64.apk bengal-safety-map-universal.apk bengal-safety-map.apk bengal-safety-map.aab; do
+            if [ -f "$f" ]; then
+              TARGETS="$TARGETS $f"
+            fi
+          done
+          python3 scripts/verify_android_signing.py $TARGETS --checksums-out SHA256SUMS.txt
+
+      - name: Upload Signed APK & Checksums to GitHub Artifacts
         if: ${{ github.event.inputs.build_type == 'apk' || github.event.inputs.build_type == 'both' || github.event.inputs.build_type == null }}
         uses: actions/upload-artifact@v4
         with:
@@ -110,7 +128,8 @@ jobs:
             bengal-safety-map-arm64.apk
             bengal-safety-map-universal.apk
             bengal-safety-map.apk
-          if-no-files-found: warn
+            SHA256SUMS.txt
+          if-no-files-found: error
           retention-days: 30
 
       - name: Upload AAB to GitHub Artifacts
@@ -118,11 +137,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bengal-safety-map-aab
-          path: bengal-safety-map.aab
-          if-no-files-found: warn
+          path: |
+            bengal-safety-map.aab
+            SHA256SUMS.txt
+          if-no-files-found: error
           retention-days: 30
 
-      - name: Attach Signed APK & AAB to GitHub Release
+      - name: Attach Signed APK, AAB & Checksums to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
@@ -131,6 +152,7 @@ jobs:
             bengal-safety-map-universal.apk
             bengal-safety-map.apk
             bengal-safety-map.aab
+            SHA256SUMS.txt
           fail_on_unmatched_files: false
           generate_release_notes: true
           draft: false

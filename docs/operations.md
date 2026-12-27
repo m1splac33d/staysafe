@@ -68,3 +68,23 @@ docker exec -t bengal_safety_map_db pg_dump -U postgres -d bengal_safety_map -Fc
 ```bash
 docker exec -i bengal_safety_map_db pg_restore -U postgres -d bengal_safety_map --clean < backup_20260927.dump
 ```
+
+---
+
+## 5. Server-Free Static PWA Deployment ($0 Hosting)
+
+For zero-cost public hosting (GitHub Pages, Cloudflare Pages, or Netlify Free) without running PostgreSQL or FastAPI in production:
+
+1. Refresh the verified bundled snapshot from the Python ETL pipeline:
+   ```bash
+   PYTHONPATH=apps/api/src python scripts/export_static_web_bundle.py
+   ```
+2. Build static assets (`apps/web/out`, automatically adding `.nojekyll`):
+   ```bash
+   # Root domain / Cloudflare Pages:
+   npm --prefix apps/web run build:static
+
+   # Subpath hosting (e.g. GitHub Pages project site https://m1splac33d.github.io/staysafe/):
+   NEXT_PUBLIC_BASE_PATH=/staysafe npm --prefix apps/web run build:static
+   ```
+3. Or push to `main`/`master` with GitHub Pages enabled to trigger `.github/workflows/deploy-pwa-static.yml`.

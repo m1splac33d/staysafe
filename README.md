@@ -4,22 +4,31 @@ A production-oriented, privacy-preserving civic-tech platform and installable Pr
 
 ---
 
-## 🚨 Emergency Notice
+## Emergency Notice
 
 > **IN IMMEDIATE DANGER:** This civic transparency tool is **not** an emergency dispatch service. If you are in immediate danger or witnessing a crime in progress, contact local official emergency services immediately via the **National Emergency Helpline: `112`** (toll-free, 24/7 across West Bengal).
 
 ---
 
-## 📲 Zero-Setup Android Installation (For Normal Users)
+## Primary Distribution: Installable Progressive Web App (PWA)
 
-Normal users do **not** need to install Docker, Node.js, Python, or configure any servers or API keys. The Android app is completely self-contained and works immediately offline upon installation:
+The **primary public access channel** for Bengal Safety Map is the installable **Next.js 15 PWA** (`apps/web`):
+- **Universal Access:** Works on Android, iOS, and Desktop browsers with zero Play Store or Google Play Services dependencies, and remains immune to third-party Android APK verification blocks.
+- **Standalone Offline-First Execution:** Includes a built-in `synthetic_demo_v1` offline bundle, split app-shell/data Service Worker (`sw.js`), IndexedDB + CacheStorage persistence, WebCrypto SHA-256 verification, and offline MapLibre GL JS Greater Kolkata GeoJSON layers with an Accessible Table View fallback.
+- **Installability:** Ships with PNG `any` + `maskable` icons (`192x192`, `512x512`), `180x180` Apple touch icon, shortcuts, and an in-app install prompt where supported.
 
-1. **Download the APK directly to your phone:**
-   - ⚡ [**bengal-safety-map-arm64.apk (Fast Download, ~31 MB)**](https://github.com/d3f4ult-0/staysafe/releases/latest/download/bengal-safety-map-arm64.apk) — **Recommended for 99% of Android phones** (Samsung, Xiaomi, Vivo, Oppo, Realme, OnePlus, Motorola, Pixel).
-   - 🌐 [**bengal-safety-map.apk (Universal, ~75 MB)**](https://github.com/d3f4ult-0/staysafe/releases/latest/download/bengal-safety-map.apk) — All architectures (older 32-bit devices, emulators).
-   - Or browse all assets on the [GitHub Releases](https://github.com/d3f4ult-0/staysafe/releases) page.
-2. **Allow installation if prompted:** When Android asks for permission to install unknown apps from your browser or file manager, tap **Settings** and toggle **Allow from this source**.
-3. **Install and open:** Tap **Install**, then tap **Open**.
+---
+
+## Secondary Client: Compliant Native Android App (`org.civictech.bengalsafetymap`)
+
+Normal Android users do **not** need Docker, Node.js, Python, or API keys. The native Android client preserves full SQLite persistence and offline demo mode out of the box:
+
+1. **Download a verified APK from [GitHub Releases](https://github.com/m1splac33d/staysafe/releases):**
+   - `bengal-safety-map-arm64.apk` — 64-bit ARM devices (most modern Android phones).
+   - `bengal-safety-map.apk` — Universal APK (all supported Android architectures).
+   - Verify artifact integrity against the published `SHA256SUMS.txt`.
+2. **Allow installation if prompted:** When Android prompts for unknown-app permission from your browser or file manager, enable **Allow from this source** in Settings.
+3. **2027 Android Developer Verification Readiness:** Persistent keystore signing (via GitHub Secrets), `apksigner` SHA-256 fingerprint verification, and Android Developer Console / Play Console registration workflows are documented in [`docs/android-developer-verification.md`](docs/android-developer-verification.md).
 
 ### Immediate Out-of-the-Box Experience:
 - **No sign-in or account:** No login, registration, phone number, or permissions required.
@@ -29,7 +38,7 @@ Normal users do **not** need to install Docker, Node.js, Python, or configure an
 
 ---
 
-## 🎯 Product Mission & Core Boundaries
+## Product Mission & Core Boundaries
 
 ### Mission
 - Make public safety data and historical incident reporting transparent and verifiable.
@@ -50,14 +59,14 @@ Normal users do **not** need to install Docker, Node.js, Python, or configure an
 
 ---
 
-## 🗺️ Pilot Area & Scalability
+## Pilot Area & Scalability
 
 - **Configurable Pilot Region:** Greater Kolkata Metropolitan Area (Kolkata Municipal Corporation Wards, Bidhannagar / Salt Lake, Howrah, and New Town).
 - **Expansion Architecture:** Hierarchical administrative geography model ready to scale across all 23 districts of West Bengal (Police Commissionerates, Districts, Police Stations / Thanas, Wards, and Gram Panchayats).
 
 ---
 
-## 🏗️ Architecture & Technology Stack
+## Architecture & Technology Stack
 
 - **Mobile App:** Expo SDK 52, React Native 0.76.6, Expo Router v4, Zustand, TanStack Query, Offline SQLite/Storage, Lucide Icons.
 - **Web App & PWA:** Next.js 15, React 19, TypeScript, Tailwind CSS, Service Worker (`sw.js`), Web App Manifest (`manifest.json`), CacheStorage.
@@ -68,7 +77,7 @@ Normal users do **not** need to install Docker, Node.js, Python, or configure an
 
 ---
 
-## 📱 Mobile App Screens & Capabilities
+## Mobile App Screens & Capabilities
 
 The mobile application (`apps/mobile`) includes 6 comprehensive tabs and modal routes:
 1. **Explore Map (`/`):** Spatial cluster pins, ~500m grid display, accessible toggle between graphical canvas and table view, category and temporal filtering.
@@ -81,7 +90,7 @@ The mobile application (`apps/mobile`) includes 6 comprehensive tabs and modal r
 
 ---
 
-## 🚀 Quickstart & Local Bootstrap
+## Quickstart & Local Bootstrap
 
 ### Prerequisites
 - Docker & Docker Compose **OR** Python 3.12+ and Node.js 20+
@@ -132,7 +141,7 @@ npx expo start --web
 
 ---
 
-## 📦 Android APK & AAB Release Builds
+## Android APK & AAB Release Builds
 
 To generate installable Android APKs and Google Play AABs:
 
@@ -152,7 +161,7 @@ To generate installable Android APKs and Google Play AABs:
 
 ---
 
-## 🛠️ CLI Administrative Commands
+## CLI Administrative Commands
 
 The backend provides a management CLI:
 
@@ -175,7 +184,7 @@ python -m bengal_safety_map.cli quarantine list
 
 ---
 
-## 🧪 Testing & Verification
+## Testing & Verification
 
 Run the comprehensive automated test suite covering privacy safeguards, spatial suppression, append-only history, API data leakage prevention, and deduplication:
 
@@ -184,17 +193,33 @@ source .venv/bin/activate
 PYTHONPATH=apps/api/src pytest tests/test_api_and_pipeline.py -v
 ```
 
-Run the frontend production build and type checking:
+Run the frontend production build, static server-free PWA build, and checks:
 
 ```bash
+npm --prefix apps/web run typecheck
+npm --prefix apps/web run lint
+npm --prefix apps/web test
 npm --prefix apps/web run build
+
+# Server-free $0 static export for GitHub Pages / Cloudflare Pages (writes apps/web/out):
+npm --prefix apps/web run build:static
+# Refresh static offline JSON snapshot directly from Python ETL:
+PYTHONPATH=apps/api/src python scripts/export_static_web_bundle.py
 ```
+
+Automated GitHub Pages deployment is configured in [`.github/workflows/deploy-pwa-static.yml`](.github/workflows/deploy-pwa-static.yml).
 
 ---
 
-## 📚 Documentation Index
+## Documentation Index
 
-Complete design, governance, and operational documents are available in `docs/`:
+Complete design, governance, and operational documents are available in `docs/` and repository root governance files:
+
+- [`LICENSE`](LICENSE) — MIT software license & data separation notice.
+- [`SECURITY.md`](SECURITY.md) — Privacy/PII takedown reporting & signing key hygiene.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — Contribution guidelines & non-negotiable safety rules.
+- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — Civic safety & contributor conduct standards.
+- Public Web PWA policy routes: `/privacy/`, `/terms/`, and `/license/`.
 
 1. [`docs/assumptions.md`](docs/assumptions.md) — Documented boundaries, pilot assumptions, and ethical non-goals.
 2. [`docs/architecture.md`](docs/architecture.md) — High-level architecture, component diagrams, and data flows.
@@ -207,3 +232,5 @@ Complete design, governance, and operational documents are available in `docs/`:
 9. [`docs/threat-model.md`](docs/threat-model.md) — Re-identification, poisoning, and data leakage mitigations.
 10. [`docs/api.md`](docs/api.md) — REST API endpoint specifications.
 11. [`docs/pilot-configuration.md`](docs/pilot-configuration.md) — Pilot parameters and instructions for West Bengal expansion.
+12. [`docs/mobile-release.md`](docs/mobile-release.md) — Mobile build, SQLite persistence, and release guide.
+13. [`docs/android-developer-verification.md`](docs/android-developer-verification.md) — 2027 Android Developer Verification readiness & keystore management.

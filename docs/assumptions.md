@@ -80,13 +80,13 @@ Bengal Safety Map is a transparent, public-interest civic-tech platform designed
 Case timelines follow a strict, append-only lifecycle using controlled state enums:
 1. `reported` (Public report or media-documented incident);
 2. `fir_registered` (First Information Report recorded under Code of Criminal Procedure / Bharatiya Nagarik Suraksha Sanhita);
-3. `investigation_ongoing` (Investigative agency enquiry);
-4. `chargesheet_filed` (Final report submitted to court);
-5. `trial_ongoing` (Judicial proceedings commenced);
-6. `conviction` (Formal court-recorded verdict of guilt);
-7. `acquittal` (Formal court-recorded acquittal or discharge);
+3. `investigation` (Investigative agency enquiry);
+4. `chargesheet` (Final report submitted to court);
+5. `trial` (Judicial proceedings commenced);
+6. `convicted` (Formal court-recorded verdict of guilt);
+7. `acquitted` (Formal court-recorded acquittal or discharge);
 8. `case_closed_untraced` (Final report closed as untraced or lack of evidence);
-9. `unknown_status` (Status unknown or not publicly updated).
+9. `unknown` (Status unknown or not publicly updated).
 
 ### Append-Only Immutability
 - Later developments (e.g. an acquittal 2 years after an FIR) do not overwrite or delete previous events. Each milestone is stored as an immutable `case_event` with its own publication date, source citation, and verification level.

@@ -1,0 +1,1494 @@
+{
+  "package_meta": {
+    "package_id": "pkg_kolkata_metro_v1",
+    "area_code": "kolkata_metro",
+    "area_name": "Greater Kolkata Pilot (KMC, Bidhannagar, Howrah, New Town)",
+    "release_version": "synthetic_demo_v1",
+    "data_cutoff": "2026-09-26T23:59:59",
+    "record_count": 18,
+    "file_size_bytes": 41253,
+    "sha256_checksum": "77191a0a8bb2de18b76c2cc841dda1f6fe98cf5b9586ff141527570bc7017c35",
+    "created_at": "2026-12-27T13:19:57.162285+00:00",
+    "expires_at": "2027-01-26T13:19:57.162285+00:00",
+    "is_stale": false,
+    "is_synthetic": true,
+    "download_url": "/data/kolkata_metro_demo.json"
+  },
+  "bundle": {
+    "package_id": "pkg_kolkata_metro_v1",
+    "area_code": "kolkata_metro",
+    "area_name": "Greater Kolkata Pilot (KMC, Bidhannagar, Howrah, New Town)",
+    "release_version": "synthetic_demo_v1",
+    "is_synthetic": true,
+    "data_cutoff": "2026-09-26T23:59:59",
+    "created_at": "2026-12-27T13:19:57.162285+00:00",
+    "expires_at": "2027-01-26T13:19:57.162285+00:00",
+    "methodology": {
+      "night_definition": "20:00 - 05:00 IST",
+      "small_cell_threshold": 5,
+      "non_prediction_guarantee": "This offline package contains descriptive historical reporting. It contains zero danger predictions or individual risk scores."
+    },
+    "source_manifest": [
+      {
+        "id": "wb_pilot_synthetic_demo",
+        "name": "Bengal Safety Map Synthetic Demonstration Generator",
+        "organization": "Civic Data Sandbox",
+        "source_type": "synthetic_demo",
+        "status": "synthetic_demo",
+        "canonical_url": "https://github.com/bengal-safety-map/demo-fixtures",
+        "license_terms": "Creative Commons Public Domain Dedication (CC0)",
+        "coverage_jurisdiction": "West Bengal (Pilot Municipalities)",
+        "coverage_period": "2026-01-01 to 2026-09-26",
+        "verification_status": "verified"
+      },
+      {
+        "id": "wb_police_public_notices",
+        "name": "State Police Public Safety Bulletins",
+        "organization": "West Bengal Police (Prospective Official Adapter)",
+        "source_type": "official",
+        "status": "unconfigured",
+        "canonical_url": "https://policewb.gov.in/notices",
+        "license_terms": "Open Government Data License - India",
+        "coverage_jurisdiction": "West Bengal",
+        "coverage_period": "Pending validation",
+        "verification_status": "unverified"
+      },
+      {
+        "id": "wb_ecourts_dispositions",
+        "name": "Judicial Court Cause Lists & Dispositions",
+        "organization": "E-Courts India (Calcutta HC Jurisdiction)",
+        "source_type": "court",
+        "status": "unconfigured",
+        "canonical_url": "https://services.ecourts.gov.in",
+        "license_terms": "Judicial Public Domain / Permitted Citations",
+        "coverage_jurisdiction": "Kolkata & Subordinate Courts",
+        "coverage_period": "Pending validation",
+        "verification_status": "unverified"
+      },
+      {
+        "id": "wb_state_statistical_handbook",
+        "name": "State Socio-Economic & Demographic Handbook",
+        "organization": "Bureau of Applied Economics and Statistics, WB",
+        "source_type": "official",
+        "status": "unconfigured",
+        "canonical_url": "http://wbpspm.gov.in",
+        "license_terms": "Open Government Data License - India",
+        "coverage_jurisdiction": "All 23 Districts of West Bengal",
+        "coverage_period": "Census 2011 & Projections",
+        "verification_status": "unverified"
+      }
+    ],
+    "areas": [
+      {
+        "id": "dist_kolkata",
+        "name": "Kolkata District",
+        "parent_id": null,
+        "area_type": "district",
+        "center_lat": 22.5697,
+        "center_lon": 88.3697,
+        "population_2011": 4496694
+      },
+      {
+        "id": "dist_north24parganas",
+        "name": "North 24 Parganas District",
+        "parent_id": null,
+        "area_type": "district",
+        "center_lat": 22.7185,
+        "center_lon": 88.477,
+        "population_2011": 10009781
+      },
+      {
+        "id": "dist_howrah",
+        "name": "Howrah District",
+        "parent_id": null,
+        "area_type": "district",
+        "center_lat": 22.5958,
+        "center_lon": 88.2636,
+        "population_2011": 4850029
+      },
+      {
+        "id": "ward_kmc_central",
+        "name": "Kolkata Central Commercial Core (B.B.D. Bagh / Esplanade)",
+        "parent_id": "dist_kolkata",
+        "area_type": "ward",
+        "center_lat": 22.5718,
+        "center_lon": 88.3512,
+        "population_2011": 72400
+      },
+      {
+        "id": "ward_kmc_north",
+        "name": "Kolkata North Heritage Zone (Shyambazar / Hatibagan)",
+        "parent_id": "dist_kolkata",
+        "area_type": "ward",
+        "center_lat": 22.6015,
+        "center_lon": 88.3712,
+        "population_2011": 95100
+      },
+      {
+        "id": "ward_kmc_south",
+        "name": "Kolkata South Residential Hub (Ballygunge / Gariahat)",
+        "parent_id": "dist_kolkata",
+        "area_type": "ward",
+        "center_lat": 22.528,
+        "center_lon": 88.365,
+        "population_2011": 112000
+      },
+      {
+        "id": "ward_kmc_port",
+        "name": "Kolkata Port & Kidderpore Zone",
+        "parent_id": "dist_kolkata",
+        "area_type": "ward",
+        "center_lat": 22.535,
+        "center_lon": 88.32,
+        "population_2011": 84200
+      },
+      {
+        "id": "ward_saltlake_sector5",
+        "name": "Bidhannagar Sector V IT & Electronics Hub",
+        "parent_id": "dist_north24parganas",
+        "area_type": "ward",
+        "center_lat": 22.5768,
+        "center_lon": 88.4344,
+        "population_2011": 45000
+      },
+      {
+        "id": "ward_newtown_actionarea1",
+        "name": "New Town Action Area 1",
+        "parent_id": "dist_north24parganas",
+        "area_type": "ward",
+        "center_lat": 22.589,
+        "center_lon": 88.472,
+        "population_2011": 38000
+      },
+      {
+        "id": "ward_howrah_station",
+        "name": "Howrah Station & Riverfront Zone",
+        "parent_id": "dist_howrah",
+        "area_type": "ward",
+        "center_lat": 22.586,
+        "center_lon": 88.341,
+        "population_2011": 68000
+      }
+    ],
+    "area_summaries": {
+      "dist_kolkata": {
+        "area_id": "dist_kolkata",
+        "area_name": "Kolkata District",
+        "area_type": "district",
+        "district_name": "Kolkata District",
+        "total_records": 9,
+        "night_records": "<5",
+        "day_records": "<5",
+        "unknown_time_records": "<5",
+        "night_time_share_pct": 50.0,
+        "unknown_time_pct": 11.1,
+        "is_suppressed": false,
+        "available_court_outcomes_count": 0,
+        "sources_count": 1,
+        "freshness_latest_record": "2026-09-26",
+        "data_cutoff_date": "2026-09-26",
+        "denominator_used": "Census of India 2011 (4,496,694 residents)",
+        "rate_per_capita": 0.2,
+        "uncertainty_notes": [],
+        "caveats": [
+          "Reported numbers reflect public complaints and formal administrative filings, not actual total events.",
+          "Night-time comparisons are based strictly on records with documented incident occurrence times.",
+          "Per-capita rates use 2011 baseline figures; changes in commercial footfall and residency apply."
+        ]
+      },
+      "dist_north24parganas": {
+        "area_id": "dist_north24parganas",
+        "area_name": "North 24 Parganas District",
+        "area_type": "district",
+        "district_name": "North 24 Parganas District",
+        "total_records": 6,
+        "night_records": "<5",
+        "day_records": 0,
+        "unknown_time_records": "<5",
+        "night_time_share_pct": 100.0,
+        "unknown_time_pct": 33.3,
+        "is_suppressed": false,
+        "available_court_outcomes_count": 1,
+        "sources_count": 1,
+        "freshness_latest_record": "2026-09-26",
+        "data_cutoff_date": "2026-09-26",
+        "denominator_used": "Census of India 2011 (10,009,781 residents)",
+        "rate_per_capita": 0.06,
+        "uncertainty_notes": [],
+        "caveats": [
+          "Reported numbers reflect public complaints and formal administrative filings, not actual total events.",
+          "Night-time comparisons are based strictly on records with documented incident occurrence times.",
+          "Per-capita rates use 2011 baseline figures; changes in commercial footfall and residency apply."
+        ]
+      },
+      "dist_howrah": {
+        "area_id": "dist_howrah",
+        "area_name": "Howrah District",
+        "area_type": "district",
+        "district_name": "Howrah District",
+        "total_records": "<5",
+        "night_records": "<5",
+        "day_records": "<5",
+        "unknown_time_records": "<5",
+        "night_time_share_pct": null,
+        "unknown_time_pct": null,
+        "is_suppressed": true,
+        "available_court_outcomes_count": 1,
+        "sources_count": 1,
+        "freshness_latest_record": "2026-09-26",
+        "data_cutoff_date": "2026-09-26",
+        "denominator_used": null,
+        "rate_per_capita": null,
+        "uncertainty_notes": [
+          "Small-cell privacy threshold applied (N < 5): exact counts and per-capita rates masked."
+        ],
+        "caveats": [
+          "Reported numbers reflect public complaints and formal administrative filings, not actual total events.",
+          "Night-time comparisons are based strictly on records with documented incident occurrence times."
+        ]
+      },
+      "ward_kmc_central": {
+        "area_id": "ward_kmc_central",
+        "area_name": "Kolkata Central Commercial Core (B.B.D. Bagh / Esplanade)",
+        "area_type": "ward",
+        "district_name": "Kolkata District",
+        "total_records": "<5",
+        "night_records": "<5",
+        "day_records": "<5",
+        "unknown_time_records": "<5",
+        "night_time_share_pct": null,
+        "unknown_time_pct": null,
+        "is_suppressed": true,
+        "available_court_outcomes_count": 0,
+        "sources_count": 1,
+        "freshness_latest_record": "2026-09-26",
+        "data_cutoff_date": "2026-09-26",
+        "denominator_used": null,
+        "rate_per_capita": null,
+        "uncertainty_notes": [
+          "Small-cell privacy threshold applied (N < 5): exact counts and per-capita rates masked."
+        ],
+        "caveats": [
+          "Reported numbers reflect public complaints and formal administrative filings, not actual total events.",
+          "Night-time comparisons are based strictly on records with documented incident occurrence times."
+        ]
+      },
+      "ward_kmc_north": {
+        "area_id": "ward_kmc_north",
+        "area_name": "Kolkata North Heritage Zone (Shyambazar / Hatibagan)",
+        "area_type": "ward",
+        "district_name": "Kolkata District",
+        "total_records": "<5",
+        "night_records": "<5",
+        "day_records": "<5",
+        "unknown_time_records": "<5",
+        "night_time_share_pct": null,
+        "unknown_time_pct": null,
+        "is_suppressed": true,
+        "available_court_outcomes_count": 0,
+        "sources_count": 1,
+        "freshness_latest_record": "2026-09-26",
+        "data_cutoff_date": "2026-09-26",
+        "denominator_used": null,
+        "rate_per_capita": null,
+        "uncertainty_notes": [
+          "Small-cell privacy threshold applied (N < 5): exact counts and per-capita rates masked."
+        ],
+        "caveats": [
+          "Reported numbers reflect public complaints and formal administrative filings, not actual total events.",
+          "Night-time comparisons are based strictly on records with documented incident occurrence times."
+        ]
+      },
+      "ward_kmc_south": {
+        "area_id": "ward_kmc_south",
+        "area_name": "Kolkata South Residential Hub (Ballygunge / Gariahat)",
+        "area_type": "ward",
+        "district_name": "Kolkata District",
+        "total_records": "<5",
+        "night_records": "<5",
+        "day_records": "<5",
+        "unknown_time_records": "<5",
+        "night_time_share_pct": null,
+        "unknown_time_pct": null,
+        "is_suppressed": true,
+        "available_court_outcomes_count": 0,
+        "sources_count": 1,
+        "freshness_latest_record": "2026-09-26",
+        "data_cutoff_date": "2026-09-26",
+        "denominator_used": null,
+        "rate_per_capita": null,
+        "uncertainty_notes": [
+          "Small-cell privacy threshold applied (N < 5): exact counts and per-capita rates masked."
+        ],
+        "caveats": [
+          "Reported numbers reflect public complaints and formal administrative filings, not actual total events.",
+          "Night-time comparisons are based strictly on records with documented incident occurrence times."
+        ]
+      },
+      "ward_kmc_port": {
+        "area_id": "ward_kmc_port",
+        "area_name": "Kolkata Port & Kidderpore Zone",
+        "area_type": "ward",
+        "district_name": "Kolkata District",
+        "total_records": "<5",
+        "night_records": "<5",
+        "day_records": "<5",
+        "unknown_time_records": "<5",
+        "night_time_share_pct": null,
+        "unknown_time_pct": null,
+        "is_suppressed": true,
+        "available_court_outcomes_count": 0,
+        "sources_count": 1,
+        "freshness_latest_record": "2026-09-26",
+        "data_cutoff_date": "2026-09-26",
+        "denominator_used": null,
+        "rate_per_capita": null,
+        "uncertainty_notes": [
+          "Small-cell privacy threshold applied (N < 5): exact counts and per-capita rates masked."
+        ],
+        "caveats": [
+          "Reported numbers reflect public complaints and formal administrative filings, not actual total events.",
+          "Night-time comparisons are based strictly on records with documented incident occurrence times."
+        ]
+      },
+      "ward_saltlake_sector5": {
+        "area_id": "ward_saltlake_sector5",
+        "area_name": "Bidhannagar Sector V IT & Electronics Hub",
+        "area_type": "ward",
+        "district_name": "North 24 Parganas District",
+        "total_records": "<5",
+        "night_records": "<5",
+        "day_records": "<5",
+        "unknown_time_records": "<5",
+        "night_time_share_pct": null,
+        "unknown_time_pct": null,
+        "is_suppressed": true,
+        "available_court_outcomes_count": 1,
+        "sources_count": 1,
+        "freshness_latest_record": "2026-09-26",
+        "data_cutoff_date": "2026-09-26",
+        "denominator_used": null,
+        "rate_per_capita": null,
+        "uncertainty_notes": [
+          "Small-cell privacy threshold applied (N < 5): exact counts and per-capita rates masked."
+        ],
+        "caveats": [
+          "Reported numbers reflect public complaints and formal administrative filings, not actual total events.",
+          "Night-time comparisons are based strictly on records with documented incident occurrence times."
+        ]
+      },
+      "ward_newtown_actionarea1": {
+        "area_id": "ward_newtown_actionarea1",
+        "area_name": "New Town Action Area 1",
+        "area_type": "ward",
+        "district_name": "North 24 Parganas District",
+        "total_records": "<5",
+        "night_records": "<5",
+        "day_records": "<5",
+        "unknown_time_records": "<5",
+        "night_time_share_pct": null,
+        "unknown_time_pct": null,
+        "is_suppressed": true,
+        "available_court_outcomes_count": 0,
+        "sources_count": 1,
+        "freshness_latest_record": "2026-09-26",
+        "data_cutoff_date": "2026-09-26",
+        "denominator_used": null,
+        "rate_per_capita": null,
+        "uncertainty_notes": [
+          "Small-cell privacy threshold applied (N < 5): exact counts and per-capita rates masked."
+        ],
+        "caveats": [
+          "Reported numbers reflect public complaints and formal administrative filings, not actual total events.",
+          "Night-time comparisons are based strictly on records with documented incident occurrence times."
+        ]
+      },
+      "ward_howrah_station": {
+        "area_id": "ward_howrah_station",
+        "area_name": "Howrah Station & Riverfront Zone",
+        "area_type": "ward",
+        "district_name": "Howrah District",
+        "total_records": "<5",
+        "night_records": "<5",
+        "day_records": "<5",
+        "unknown_time_records": "<5",
+        "night_time_share_pct": null,
+        "unknown_time_pct": null,
+        "is_suppressed": true,
+        "available_court_outcomes_count": 1,
+        "sources_count": 1,
+        "freshness_latest_record": "2026-09-26",
+        "data_cutoff_date": "2026-09-26",
+        "denominator_used": null,
+        "rate_per_capita": null,
+        "uncertainty_notes": [
+          "Small-cell privacy threshold applied (N < 5): exact counts and per-capita rates masked."
+        ],
+        "caveats": [
+          "Reported numbers reflect public complaints and formal administrative filings, not actual total events.",
+          "Night-time comparisons are based strictly on records with documented incident occurrence times."
+        ]
+      }
+    },
+    "cases": {
+      "CASE-2026-001": {
+        "id": "ede5b746-519f-47b9-870b-d340410d7163",
+        "public_id": "CASE-2026-001",
+        "category_code": "property_theft",
+        "category_name": "Property Theft",
+        "primary_area_name": "Kolkata Central Commercial Core (B.B.D. Bagh / Esplanade)",
+        "jurisdiction_name": "West Bengal Police / Judicial Subordinate Court",
+        "current_status": "investigation",
+        "current_status_label": "Investigation",
+        "is_guilt_proven": false,
+        "disclaimer": "This timeline records publicly documented procedural milestones. An allegation, FIR, or charge is not evidence of guilt.",
+        "timeline": [
+          {
+            "id": "9b43bdc2-9066-47bf-9197-0035edae5bea",
+            "event_order": 1,
+            "status": "reported",
+            "status_label": "Reported",
+            "effective_date": "2026-02-10T14:30:00",
+            "effective_date_precision": "exact",
+            "recorded_at": "2026-12-27T13:19:57.022960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "Public report of commercial equipment theft from warehouse dock.",
+            "is_guilt_finding": false,
+            "notes": null
+          },
+          {
+            "id": "3d091f24-a584-41f7-9d29-06502e784386",
+            "event_order": 2,
+            "status": "fir_registered",
+            "status_label": "Fir Registered",
+            "effective_date": "2026-02-11T10:00:00",
+            "effective_date_precision": "date_only",
+            "recorded_at": "2026-12-27T13:19:57.022960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "First Information Report formally registered under Section 303 BNS (Theft).",
+            "is_guilt_finding": false,
+            "notes": null
+          },
+          {
+            "id": "fc6af4de-de6c-4417-bf70-73a2ea379660",
+            "event_order": 3,
+            "status": "investigation",
+            "status_label": "Investigation",
+            "effective_date": "2026-03-01T09:00:00",
+            "effective_date_precision": "date_only",
+            "recorded_at": "2026-12-27T13:19:57.022960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "Investigative inquiry initiated with inventory reconciliation.",
+            "is_guilt_finding": false,
+            "notes": null
+          }
+        ]
+      },
+      "CASE-2026-002": {
+        "id": "21df06e4-2846-4bcc-a1a9-350c4fed4439",
+        "public_id": "CASE-2026-002",
+        "category_code": "assault_physical_violence",
+        "category_name": "Assault Physical Violence",
+        "primary_area_name": "Howrah Station & Riverfront Zone",
+        "jurisdiction_name": "West Bengal Police / Judicial Subordinate Court",
+        "current_status": "acquitted",
+        "current_status_label": "Acquitted",
+        "is_guilt_proven": false,
+        "disclaimer": "This timeline records publicly documented procedural milestones. An allegation, FIR, or charge is not evidence of guilt.",
+        "timeline": [
+          {
+            "id": "55b33d5e-3d2b-4d04-a52e-fe9296b9d737",
+            "event_order": 1,
+            "status": "reported",
+            "status_label": "Reported",
+            "effective_date": "2026-01-15T22:45:00",
+            "effective_date_precision": "exact",
+            "recorded_at": "2026-12-27T13:19:57.023960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "Public disturbance altercation reported near transit forecourt.",
+            "is_guilt_finding": false,
+            "notes": null
+          },
+          {
+            "id": "53988b8d-7b88-430b-855f-f9dff1a0ed5c",
+            "event_order": 2,
+            "status": "fir_registered",
+            "status_label": "Fir Registered",
+            "effective_date": "2026-01-16T08:00:00",
+            "effective_date_precision": "date_only",
+            "recorded_at": "2026-12-27T13:19:57.023960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "FIR recorded under Section 115 BNS (Voluntarily causing hurt).",
+            "is_guilt_finding": false,
+            "notes": null
+          },
+          {
+            "id": "cde43948-a939-480e-8347-8ac13980d9a6",
+            "event_order": 3,
+            "status": "chargesheet",
+            "status_label": "Chargesheet",
+            "effective_date": "2026-04-12T11:00:00",
+            "effective_date_precision": "date_only",
+            "recorded_at": "2026-12-27T13:19:57.023960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "Investigating officer filed police report / chargesheet in local magistrate court.",
+            "is_guilt_finding": false,
+            "notes": null
+          },
+          {
+            "id": "4c906d2d-70b8-47bf-a78d-259e691008c1",
+            "event_order": 4,
+            "status": "trial",
+            "status_label": "Trial",
+            "effective_date": "2026-05-20T10:30:00",
+            "effective_date_precision": "date_only",
+            "recorded_at": "2026-12-27T13:19:57.023960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "Judicial trial proceedings commenced before Judicial Magistrate First Class.",
+            "is_guilt_finding": false,
+            "notes": null
+          },
+          {
+            "id": "123cb561-32d1-4041-b237-63672c23a959",
+            "event_order": 5,
+            "status": "acquitted",
+            "status_label": "Acquitted",
+            "effective_date": "2026-08-14T15:00:00",
+            "effective_date_precision": "exact",
+            "recorded_at": "2026-12-27T13:19:57.023960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "Court-recorded final judgment: Acquittal recorded due to contradictory witness testimony. Accused person discharged.",
+            "is_guilt_finding": false,
+            "notes": null
+          }
+        ]
+      },
+      "CASE-2026-003": {
+        "id": "9c709f9b-14cf-4dff-91f5-da29a5ce0622",
+        "public_id": "CASE-2026-003",
+        "category_code": "traffic_road_safety",
+        "category_name": "Traffic Road Safety",
+        "primary_area_name": "Bidhannagar Sector V IT & Electronics Hub",
+        "jurisdiction_name": "West Bengal Police / Judicial Subordinate Court",
+        "current_status": "convicted",
+        "current_status_label": "Convicted",
+        "is_guilt_proven": true,
+        "disclaimer": "This timeline records publicly documented procedural milestones. An allegation, FIR, or charge is not evidence of guilt.",
+        "timeline": [
+          {
+            "id": "f8d178be-84c0-4d2e-93cc-61ad0d5ba3ff",
+            "event_order": 1,
+            "status": "reported",
+            "status_label": "Reported",
+            "effective_date": "2026-03-22T01:15:00",
+            "effective_date_precision": "exact",
+            "recorded_at": "2026-12-27T13:19:57.025960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "Vehicle collision with divider reported on arterial crossover at night.",
+            "is_guilt_finding": false,
+            "notes": null
+          },
+          {
+            "id": "ec6e6e76-a752-4697-bcd9-a8fb7d0f59df",
+            "event_order": 2,
+            "status": "fir_registered",
+            "status_label": "Fir Registered",
+            "effective_date": "2026-03-22T06:00:00",
+            "effective_date_precision": "exact",
+            "recorded_at": "2026-12-27T13:19:57.025960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "FIR filed under Section 281 BNS (Rash driving on a public way).",
+            "is_guilt_finding": false,
+            "notes": null
+          },
+          {
+            "id": "ac4ab1c3-a32b-4acc-82bb-1ac13215d469",
+            "event_order": 3,
+            "status": "chargesheet",
+            "status_label": "Chargesheet",
+            "effective_date": "2026-06-10T12:00:00",
+            "effective_date_precision": "date_only",
+            "recorded_at": "2026-12-27T13:19:57.025960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "Chargesheet submitted following mechanical inspection report.",
+            "is_guilt_finding": false,
+            "notes": null
+          },
+          {
+            "id": "96bcea51-4b47-456b-8ebc-baf3c61d6866",
+            "event_order": 4,
+            "status": "convicted",
+            "status_label": "Convicted",
+            "effective_date": "2026-09-02T14:30:00",
+            "effective_date_precision": "exact",
+            "recorded_at": "2026-12-27T13:19:57.025960",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "Court judgment: Driver pled guilty to speeding; sentenced to statutory fine under Motor Vehicles Act.",
+            "is_guilt_finding": true,
+            "notes": null
+          }
+        ]
+      },
+      "CASE-2026-004": {
+        "id": "e99b7ff5-3fba-4018-be33-d719c2836159",
+        "public_id": "CASE-2026-004",
+        "category_code": "sexual_offenses_harassment",
+        "category_name": "Sexual Offenses Harassment",
+        "primary_area_name": "Kolkata District",
+        "jurisdiction_name": "West Bengal Police / Judicial Subordinate Court",
+        "current_status": "fir_registered",
+        "current_status_label": "Fir Registered",
+        "is_guilt_proven": false,
+        "disclaimer": "Strict privacy suppression applied. Under statutory policy, no coordinates or identifying details are displayed.",
+        "timeline": [
+          {
+            "id": "fc005808-5351-4638-809b-3008a76c8166",
+            "event_order": 1,
+            "status": "reported",
+            "status_label": "Reported",
+            "effective_date": "2026-04-05T21:00:00",
+            "effective_date_precision": "hour_only",
+            "recorded_at": "2026-12-27T13:19:57.026961",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "Public safety report of street harassment recorded; coordinates generalized to district boundary.",
+            "is_guilt_finding": false,
+            "notes": null
+          },
+          {
+            "id": "b5ec3524-2f92-4848-ad2f-e78f67d6023a",
+            "event_order": 2,
+            "status": "fir_registered",
+            "status_label": "Fir Registered",
+            "effective_date": "2026-04-06T11:00:00",
+            "effective_date_precision": "date_only",
+            "recorded_at": "2026-12-27T13:19:57.026961",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_excerpt": "FIR registered under Section 74 BNS. Identity protected by statute.",
+            "is_guilt_finding": false,
+            "notes": null
+          }
+        ]
+      }
+    },
+    "aggregates": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "id": "agg_ward_kmc_central",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.3512,
+              22.5718
+            ]
+          },
+          "properties": {
+            "cell_id": "cell_ward_kmc_central",
+            "area_id": "ward_kmc_central",
+            "area_name": "Kolkata Central Commercial Core (B.B.D. Bagh / Esplanade)",
+            "total_count": "<5",
+            "night_count": "<5",
+            "day_count": "<5",
+            "unknown_time_count": "<5",
+            "is_suppressed": true,
+            "dominant_category": null
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "agg_ward_kmc_north",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.3712,
+              22.6015
+            ]
+          },
+          "properties": {
+            "cell_id": "cell_ward_kmc_north",
+            "area_id": "ward_kmc_north",
+            "area_name": "Kolkata North Heritage Zone (Shyambazar / Hatibagan)",
+            "total_count": "<5",
+            "night_count": "<5",
+            "day_count": "<5",
+            "unknown_time_count": "<5",
+            "is_suppressed": true,
+            "dominant_category": null
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "agg_ward_kmc_south",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.365,
+              22.528
+            ]
+          },
+          "properties": {
+            "cell_id": "cell_ward_kmc_south",
+            "area_id": "ward_kmc_south",
+            "area_name": "Kolkata South Residential Hub (Ballygunge / Gariahat)",
+            "total_count": "<5",
+            "night_count": "<5",
+            "day_count": "<5",
+            "unknown_time_count": "<5",
+            "is_suppressed": true,
+            "dominant_category": null
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "agg_ward_kmc_port",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.32,
+              22.535
+            ]
+          },
+          "properties": {
+            "cell_id": "cell_ward_kmc_port",
+            "area_id": "ward_kmc_port",
+            "area_name": "Kolkata Port & Kidderpore Zone",
+            "total_count": "<5",
+            "night_count": "<5",
+            "day_count": "<5",
+            "unknown_time_count": "<5",
+            "is_suppressed": true,
+            "dominant_category": null
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "agg_ward_saltlake_sector5",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.4344,
+              22.5768
+            ]
+          },
+          "properties": {
+            "cell_id": "cell_ward_saltlake_sector5",
+            "area_id": "ward_saltlake_sector5",
+            "area_name": "Bidhannagar Sector V IT & Electronics Hub",
+            "total_count": "<5",
+            "night_count": "<5",
+            "day_count": "<5",
+            "unknown_time_count": "<5",
+            "is_suppressed": true,
+            "dominant_category": null
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "agg_ward_newtown_actionarea1",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.472,
+              22.589
+            ]
+          },
+          "properties": {
+            "cell_id": "cell_ward_newtown_actionarea1",
+            "area_id": "ward_newtown_actionarea1",
+            "area_name": "New Town Action Area 1",
+            "total_count": "<5",
+            "night_count": "<5",
+            "day_count": "<5",
+            "unknown_time_count": "<5",
+            "is_suppressed": true,
+            "dominant_category": null
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "agg_ward_howrah_station",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.341,
+              22.586
+            ]
+          },
+          "properties": {
+            "cell_id": "cell_ward_howrah_station",
+            "area_id": "ward_howrah_station",
+            "area_name": "Howrah Station & Riverfront Zone",
+            "total_count": "<5",
+            "night_count": "<5",
+            "day_count": "<5",
+            "unknown_time_count": "<5",
+            "is_suppressed": true,
+            "dominant_category": null
+          }
+        }
+      ]
+    },
+    "incidents": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "id": "INC-2026-101",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.352,
+              22.572
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-101",
+            "category_code": "property_theft",
+            "category_name": "Property Theft & Burglary",
+            "sensitivity_tier": "standard",
+            "occurred_at": "2026-02-10T14:30:00",
+            "occurred_time_precision": "exact",
+            "is_night": false,
+            "reported_at": "2026-02-10T16:00:00",
+            "published_at": null,
+            "latitude": 22.572,
+            "longitude": 88.352,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Kolkata Central Commercial Core (B.B.D. Bagh / Esplanade)",
+            "district_name": "Kolkata District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": true,
+            "case_public_id": "CASE-2026-001",
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-102",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.341,
+              22.585
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-102",
+            "category_code": "assault_physical_violence",
+            "category_name": "Physical Assault & Hurt",
+            "sensitivity_tier": "high",
+            "occurred_at": "2026-01-15T22:45:00",
+            "occurred_time_precision": "exact",
+            "is_night": true,
+            "reported_at": "2026-01-16T02:00:00",
+            "published_at": null,
+            "latitude": 22.585,
+            "longitude": 88.341,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Howrah Station & Riverfront Zone",
+            "district_name": "Howrah District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": true,
+            "case_public_id": "CASE-2026-002",
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-103",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.434,
+              22.576
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-103",
+            "category_code": "traffic_road_safety",
+            "category_name": "Road & Traffic Safety Incident",
+            "sensitivity_tier": "standard",
+            "occurred_at": "2026-03-22T01:15:00",
+            "occurred_time_precision": "exact",
+            "is_night": true,
+            "reported_at": "2026-03-22T03:00:00",
+            "published_at": null,
+            "latitude": 22.576,
+            "longitude": 88.434,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Bidhannagar Sector V IT & Electronics Hub",
+            "district_name": "North 24 Parganas District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": true,
+            "case_public_id": "CASE-2026-003",
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-104",
+          "geometry": null,
+          "properties": {
+            "public_id": "INC-2026-104",
+            "category_code": "sexual_offenses_harassment",
+            "category_name": "Sexual Harassment & Offenses",
+            "sensitivity_tier": "critical",
+            "occurred_at": "2026-04-05T21:00:00",
+            "occurred_time_precision": "hour_only",
+            "is_night": true,
+            "reported_at": "2026-04-06T10:00:00",
+            "published_at": null,
+            "latitude": null,
+            "longitude": null,
+            "spatial_precision": "exact_suppressed",
+            "administrative_area_name": "Kolkata District",
+            "district_name": "Kolkata District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": true,
+            "case_public_id": "CASE-2026-004",
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-105",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.371,
+              22.601
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-105",
+            "category_code": "property_theft",
+            "category_name": "Property Theft & Burglary",
+            "sensitivity_tier": "standard",
+            "occurred_at": "2026-05-18T00:00:00",
+            "occurred_time_precision": "date_only",
+            "is_night": null,
+            "reported_at": "2026-05-19T09:00:00",
+            "published_at": null,
+            "latitude": 22.601,
+            "longitude": 88.371,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Kolkata North Heritage Zone (Shyambazar / Hatibagan)",
+            "district_name": "Kolkata District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-106",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.365,
+              22.529
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-106",
+            "category_code": "public_disturbance",
+            "category_name": "Public Disturbance & Affray",
+            "sensitivity_tier": "standard",
+            "occurred_at": "2026-06-12T23:30:00",
+            "occurred_time_precision": "exact",
+            "is_night": true,
+            "reported_at": "2026-06-13T01:00:00",
+            "published_at": null,
+            "latitude": 22.529,
+            "longitude": 88.365,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Kolkata South Residential Hub (Ballygunge / Gariahat)",
+            "district_name": "Kolkata District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-107",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.32,
+              22.535
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-107",
+            "category_code": "substance_narcotics",
+            "category_name": "Substance & Contraband Offense",
+            "sensitivity_tier": "high",
+            "occurred_at": "2026-07-04T19:40:00",
+            "occurred_time_precision": "exact",
+            "is_night": false,
+            "reported_at": "2026-07-04T21:00:00",
+            "published_at": null,
+            "latitude": 22.535,
+            "longitude": 88.32,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Kolkata Port & Kidderpore Zone",
+            "district_name": "Kolkata District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-108",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.472,
+              22.59
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-108",
+            "category_code": "traffic_road_safety",
+            "category_name": "Road & Traffic Safety Incident",
+            "sensitivity_tier": "standard",
+            "occurred_at": "2026-08-20T21:45:00",
+            "occurred_time_precision": "exact",
+            "is_night": true,
+            "reported_at": "2026-08-20T22:30:00",
+            "published_at": null,
+            "latitude": 22.59,
+            "longitude": 88.472,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "New Town Action Area 1",
+            "district_name": "North 24 Parganas District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-109",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.4344,
+              22.5768
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-109",
+            "category_code": "financial_fraud_cyber",
+            "category_name": "Cyber & Financial Fraud",
+            "sensitivity_tier": "standard",
+            "occurred_at": null,
+            "occurred_time_precision": "unknown",
+            "is_night": null,
+            "reported_at": "2026-08-25T11:00:00",
+            "published_at": null,
+            "latitude": 22.5768,
+            "longitude": 88.4344,
+            "spatial_precision": "ward_centroid",
+            "administrative_area_name": "Bidhannagar Sector V IT & Electronics Hub",
+            "district_name": "North 24 Parganas District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-110",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.351,
+              22.572
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-110",
+            "category_code": "property_theft",
+            "category_name": "Property Theft & Burglary",
+            "sensitivity_tier": "standard",
+            "occurred_at": "2026-09-01T03:15:00",
+            "occurred_time_precision": "exact",
+            "is_night": true,
+            "reported_at": "2026-09-01T08:00:00",
+            "published_at": null,
+            "latitude": 22.572,
+            "longitude": 88.351,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Kolkata Central Commercial Core (B.B.D. Bagh / Esplanade)",
+            "district_name": "Kolkata District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-111",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.341,
+              22.586
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-111",
+            "category_code": "assault_physical_violence",
+            "category_name": "Physical Assault & Hurt",
+            "sensitivity_tier": "high",
+            "occurred_at": "2026-09-05T16:00:00",
+            "occurred_time_precision": "exact",
+            "is_night": false,
+            "reported_at": "2026-09-05T17:30:00",
+            "published_at": null,
+            "latitude": 22.586,
+            "longitude": 88.341,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Howrah Station & Riverfront Zone",
+            "district_name": "Howrah District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-112",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.371,
+              22.602
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-112",
+            "category_code": "public_disturbance",
+            "category_name": "Public Disturbance & Affray",
+            "sensitivity_tier": "standard",
+            "occurred_at": "2026-09-10T22:15:00",
+            "occurred_time_precision": "exact",
+            "is_night": true,
+            "reported_at": "2026-09-10T23:00:00",
+            "published_at": null,
+            "latitude": 22.602,
+            "longitude": 88.371,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Kolkata North Heritage Zone (Shyambazar / Hatibagan)",
+            "district_name": "Kolkata District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-113",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.365,
+              22.528
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-113",
+            "category_code": "traffic_road_safety",
+            "category_name": "Road & Traffic Safety Incident",
+            "sensitivity_tier": "standard",
+            "occurred_at": "2026-09-12T08:30:00",
+            "occurred_time_precision": "exact",
+            "is_night": false,
+            "reported_at": "2026-09-12T09:00:00",
+            "published_at": null,
+            "latitude": 22.528,
+            "longitude": 88.365,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Kolkata South Residential Hub (Ballygunge / Gariahat)",
+            "district_name": "Kolkata District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-114",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.435,
+              22.577
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-114",
+            "category_code": "property_theft",
+            "category_name": "Property Theft & Burglary",
+            "sensitivity_tier": "standard",
+            "occurred_at": "2026-09-15T21:10:00",
+            "occurred_time_precision": "exact",
+            "is_night": true,
+            "reported_at": "2026-09-16T08:00:00",
+            "published_at": null,
+            "latitude": 22.577,
+            "longitude": 88.435,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Bidhannagar Sector V IT & Electronics Hub",
+            "district_name": "North 24 Parganas District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-115",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.472,
+              22.589
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-115",
+            "category_code": "traffic_road_safety",
+            "category_name": "Road & Traffic Safety Incident",
+            "sensitivity_tier": "standard",
+            "occurred_at": "2026-09-18T23:50:00",
+            "occurred_time_precision": "exact",
+            "is_night": true,
+            "reported_at": "2026-09-19T00:30:00",
+            "published_at": null,
+            "latitude": 22.589,
+            "longitude": 88.472,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "New Town Action Area 1",
+            "district_name": "North 24 Parganas District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-116",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              88.351,
+              22.572
+            ]
+          },
+          "properties": {
+            "public_id": "INC-2026-116",
+            "category_code": "property_theft",
+            "category_name": "Property Theft & Burglary",
+            "sensitivity_tier": "standard",
+            "occurred_at": "2026-09-20T12:00:00",
+            "occurred_time_precision": "hour_only",
+            "is_night": false,
+            "reported_at": "2026-09-20T13:30:00",
+            "published_at": null,
+            "latitude": 22.572,
+            "longitude": 88.351,
+            "spatial_precision": "hex_500m",
+            "administrative_area_name": "Kolkata Central Commercial Core (B.B.D. Bagh / Esplanade)",
+            "district_name": "Kolkata District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-117",
+          "geometry": null,
+          "properties": {
+            "public_id": "INC-2026-117",
+            "category_code": "domestic_violence_family",
+            "category_name": "Domestic & Intimate Partner Violence",
+            "sensitivity_tier": "critical",
+            "occurred_at": "2026-09-22T00:00:00",
+            "occurred_time_precision": "date_only",
+            "is_night": null,
+            "reported_at": "2026-09-22T14:00:00",
+            "published_at": null,
+            "latitude": null,
+            "longitude": null,
+            "spatial_precision": "exact_suppressed",
+            "administrative_area_name": "North 24 Parganas District",
+            "district_name": "North 24 Parganas District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "INC-2026-118",
+          "geometry": null,
+          "properties": {
+            "public_id": "INC-2026-118",
+            "category_code": "offenses_against_minors",
+            "category_name": "Offenses Against Children (POCSO)",
+            "sensitivity_tier": "critical",
+            "occurred_at": null,
+            "occurred_time_precision": "unknown",
+            "is_night": null,
+            "reported_at": "2026-09-24T10:00:00",
+            "published_at": null,
+            "latitude": null,
+            "longitude": null,
+            "spatial_precision": "exact_suppressed",
+            "administrative_area_name": "Howrah District",
+            "district_name": "Howrah District",
+            "source_id": "wb_pilot_synthetic_demo",
+            "source_name": "Bengal Safety Map Synthetic Demonstration Generator",
+            "source_url": "https://github.com/bengal-safety-map/demo-fixtures",
+            "source_verification": "verified",
+            "has_case_timeline": false,
+            "case_public_id": null,
+            "is_synthetic": true
+          }
+        }
+      ]
+    },
+    "metadata": {
+      "app_name": "Bengal Safety Map",
+      "version": "1.0.0",
+      "environment": "development",
+      "active_release_version": "synthetic_demo_v1",
+      "data_cutoff": "2026-09-26T23:59:59",
+      "pilot_area": {
+        "area_code": "kolkata_metro",
+        "area_name": "Greater Kolkata Pilot (KMC, Bidhannagar, Howrah, New Town)",
+        "center_lat": 22.5726,
+        "center_lon": 88.3639,
+        "default_zoom": 12,
+        "bbox": [
+          88.2,
+          22.4,
+          88.55,
+          22.7
+        ]
+      },
+      "temporal_policy": {
+        "timezone": "Asia/Kolkata",
+        "night_start_hour": 20,
+        "night_end_hour": 5,
+        "night_definition_label": "20:00 - 05:00 IST",
+        "missing_time_policy": "Never inferred from publication timestamp; classified as unknown_occurrence_time."
+      },
+      "disclaimer": "Transparent public-interest mapping tool for publicly reported safety incidents in West Bengal. Data points and aggregates represent reported/publicly available records and do NOT predict individual danger or rate neighborhoods as safe or unsafe.",
+      "emergency_notice": "EMERGENCY NOTICE: If you are in immediate danger, do NOT rely on this application. Contact official emergency services immediately via National Emergency Helpline: 112.",
+      "privacy_safeguards": {
+        "pii_retention": "Zero direct PII stored in public models",
+        "k_anonymity_threshold": 5,
+        "sensitive_categories_spatial_suppression": "Strict suppression for Sexual Offenses, POCSO, Domestic Violence (zero coordinate pins)"
+      }
+    }
+  }
+}

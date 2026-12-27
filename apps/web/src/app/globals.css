@@ -6,6 +6,10 @@
   body {
     @apply bg-civic-50 text-civic-900 font-sans antialiased;
   }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-bengal-primary;
+  }
 }
 
 /* Custom styling for calm civic interface */

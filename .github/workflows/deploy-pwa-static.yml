@@ -1,0 +1,93 @@
+name: Deploy Server-Free Static PWA (GitHub Pages)
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'apps/web/**'
+      - 'packages/shared/**'
+      - 'data/fixtures/**'
+      - 'scripts/export_static_web_bundle.py'
+      - '.github/workflows/deploy-pwa-static.yml'
+  workflow_dispatch:
+    inputs:
+      refresh_bundle_from_etl:
+        description: 'Regenerate kolkata_metro_demo.json from Python backend ETL pipeline before building'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Set up Python 3.12 & Verify Offline Bundle Export
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python Backend Requirements
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r apps/api/requirements.txt
+
+      - name: Refresh & Privacy-Verify Static Offline Snapshot
+        if: ${{ github.event.inputs.refresh_bundle_from_etl != 'false' }}
+        env:
+          PACKAGE_SIGNING_PRIVATE_KEY_PEM: ${{ secrets.PACKAGE_SIGNING_PRIVATE_KEY_PEM }}
+        run: python scripts/export_static_web_bundle.py
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install Web Dependencies
+        run: npm --prefix apps/web ci
+
+      - name: Run Web Typecheck, Lint & PWA Unit Tests
+        run: |
+          npm --prefix apps/web run typecheck
+          npm --prefix apps/web run lint
+          npm --prefix apps/web test
+
+      - name: Build Server-Free Static PWA Export
+        env:
+          STATIC_EXPORT: '1'
+          NEXT_PUBLIC_STATIC_ONLY: '1'
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: npm --prefix apps/web run build:static
+
+      - name: Upload GitHub Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/out
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

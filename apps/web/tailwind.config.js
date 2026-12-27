@@ -22,14 +22,14 @@ module.exports = {
           950: '#020617',
         },
         bengal: {
-          primary: '#1e3a8a', // calm oceanic navy
-          accent: '#0d9488', // civic teal
-          night: '#1e1b4b', // deep twilight indigo
-          warning: '#d97706', // amber caution
-          alert: '#dc2626', // emergency red
+          primary: '#1e3a8a',
+          accent: '#0f766e',
+          night: '#1e1b4b',
+          warning: '#b45309',
+          alert: '#b91c1c',
         }
       },
     },
   },
-  plugins: [],
+  plugins: [require('tailwindcss-animate')],
 };

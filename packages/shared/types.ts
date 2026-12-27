@@ -21,6 +21,36 @@ export type SensitivityTier = 'standard' | 'high' | 'critical';
 
 export type SpatialPrecision = 'exact_suppressed' | 'hex_500m' | 'ward_centroid' | 'district_centroid';
 
+export interface PilotAreaConfig {
+  area_code: string;
+  area_name: string;
+  center_lat: number;
+  center_lon: number;
+  default_zoom: number;
+  bbox: number[];
+}
+
+export interface TemporalPolicyConfig {
+  timezone: string;
+  night_start_hour: number;
+  night_end_hour: number;
+  night_definition_label: string;
+  missing_time_policy: string;
+}
+
+export interface SystemMetadata {
+  app_name: string;
+  version: string;
+  environment: string;
+  active_release_version: string;
+  data_cutoff: string;
+  pilot_area: PilotAreaConfig;
+  temporal_policy: TemporalPolicyConfig;
+  disclaimer: string;
+  emergency_notice: string;
+  privacy_safeguards: Record<string, unknown>;
+}
+
 export interface SourceMetadata {
   id: string;
   name: string;
@@ -32,6 +62,16 @@ export interface SourceMetadata {
   coverage_jurisdiction: string;
   coverage_period: string;
   verification_status: 'unverified' | 'reviewed' | 'verified' | 'rejected' | 'superseded';
+}
+
+export interface AdministrativeArea {
+  id: string;
+  name: string;
+  parent_id?: string | null;
+  area_type: string;
+  center_lat: number;
+  center_lon: number;
+  population_2011?: number | null;
 }
 
 export interface CaseEvent {
@@ -65,7 +105,7 @@ export interface CaseDetail {
 }
 
 export interface PublicIncident {
-  id: string;
+  id?: string;
   public_id: string;
   category_code: string;
   category_name: string;
@@ -84,7 +124,7 @@ export interface PublicIncident {
   source_url: string;
   source_verification: string;
   has_case_timeline: boolean;
-  case_public_id?: string;
+  case_public_id?: string | null;
   is_synthetic: boolean;
 }
 
@@ -93,12 +133,13 @@ export interface AreaSummary {
   area_name: string;
   area_type: string;
   district_name: string;
-  total_records: number;
-  night_records: number;
-  day_records: number;
-  unknown_time_records: number;
+  total_records: number | string;
+  night_records: number | string;
+  day_records: number | string;
+  unknown_time_records: number | string;
   night_time_share_pct: number | null;
-  unknown_time_pct: number;
+  unknown_time_pct: number | null;
+  is_suppressed?: boolean;
   available_court_outcomes_count: number;
   sources_count: number;
   freshness_latest_record: string;
@@ -113,14 +154,40 @@ export interface SpatialAggregateCell {
   cell_id: string;
   geometry: {
     type: 'Polygon' | 'Point';
-    coordinates: any;
+    coordinates: number[] | number[][][];
   };
   total_count: number | string; // "<5" if suppressed
   night_count: number | string;
   day_count: number | string;
-  unknown_time_count: number;
+  unknown_time_count: number | string;
   is_suppressed: boolean;
-  dominant_category?: string;
+  dominant_category?: string | null;
+}
+
+export interface AggregateFeature {
+  type: 'Feature';
+  id: string;
+  geometry: {
+    type: 'Polygon' | 'Point';
+    coordinates: number[] | number[][][];
+  };
+  properties: {
+    cell_id: string;
+    area_id?: string;
+    area_name?: string;
+    total_count: number | string;
+    night_count: number | string;
+    day_count: number | string;
+    unknown_time_count: number | string;
+    is_suppressed: boolean;
+    dominant_category?: string | null;
+  };
+}
+
+export interface AggregateFeatureCollection {
+  type: 'FeatureCollection';
+  features: AggregateFeature[];
+  metadata?: Record<string, unknown>;
 }
 
 export interface OfflinePackageMeta {
@@ -135,5 +202,34 @@ export interface OfflinePackageMeta {
   created_at: string;
   expires_at: string;
   is_stale: boolean;
+  is_synthetic?: boolean;
+  signature_es256?: string | null;
   download_url: string;
+}
+
+export interface OfflineBundlePayload {
+  package_id: string;
+  area_code: string;
+  area_name: string;
+  release_version: string;
+  is_synthetic?: boolean;
+  data_cutoff: string;
+  created_at: string;
+  expires_at: string;
+  metadata?: SystemMetadata;
+  methodology?: Record<string, unknown>;
+  source_manifest: SourceMetadata[];
+  areas?: AdministrativeArea[];
+  area_summaries?: Record<string, AreaSummary>;
+  cases?: Record<string, CaseDetail>;
+  aggregates: AggregateFeatureCollection;
+  incidents: {
+    type: 'FeatureCollection';
+    features: Array<{
+      type: 'Feature';
+      id: string;
+      geometry: { type: 'Point'; coordinates: [number, number] } | null;
+      properties: PublicIncident & { source_id?: string };
+    }>;
+  };
 }

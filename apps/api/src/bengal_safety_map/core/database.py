@@ -4,8 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 from bengal_safety_map.core.config import settings
 
-# Create database engine
-# If SQLite is passed in for quick unit tests, support check_same_thread=False
+# Support SQLite thread sharing for local/CI unit tests without external DB dependencies.
 connect_args = {}
 if settings.DATABASE_URL.startswith("sqlite"):
     connect_args["check_same_thread"] = False

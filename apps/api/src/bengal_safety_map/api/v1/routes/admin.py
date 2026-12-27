@@ -1,11 +1,33 @@
-"""Administrative and Operational Visibility Endpoints."""
-from typing import List, Dict, Any
-from fastapi import APIRouter, Depends
+"""Administrative and Operational Visibility Endpoints (Token-Protected)."""
+import hmac
+from typing import Any, Dict, List, Optional
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
+from bengal_safety_map.core.config import settings
 from bengal_safety_map.core.database import get_db
-from bengal_safety_map.models import SourceRun, RawRecord, DeduplicationCluster
+from bengal_safety_map.models import DeduplicationCluster, RawRecord, SourceRun
 
-router = APIRouter(prefix="/admin", tags=["Operations & Administration"])
+
+def require_admin_token(x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token")) -> None:
+    """Fail-closed authentication gate for internal operator endpoints."""
+    expected = (settings.ADMIN_API_TOKEN or "").strip()
+    if not expected:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Admin endpoints are disabled until ADMIN_API_TOKEN is configured.",
+        )
+    if not x_admin_token or not hmac.compare_digest(x_admin_token, expected):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing X-Admin-Token.",
+        )
+
+
+router = APIRouter(
+    prefix="/admin",
+    tags=["Operations & Administration"],
+    dependencies=[Depends(require_admin_token)],
+)
 
 
 @router.get("/source-runs", summary="List Source Ingestion Runs")

@@ -1,6 +1,7 @@
 """Synthetic Demonstration Adapter and Unconfigured Template Adapters."""
 import json
 import os
+from pathlib import Path
 from typing import Dict, Any, List
 from bengal_safety_map.services.etl.adapters.base import BaseSourceAdapter
 
@@ -19,10 +20,11 @@ class SyntheticDemoAdapter(BaseSourceAdapter):
 
     def fetch_raw_payload(self) -> Dict[str, Any]:
         if not os.path.exists(self.fixture_path):
-            # Check relative to repo root
-            root_path = os.path.join(os.path.dirname(__file__), "../../../../../../data/fixtures/demo_pilot_data.json")
-            if os.path.exists(root_path):
-                self.fixture_path = root_path
+            for ancestor in Path(__file__).resolve().parents:
+                candidate = ancestor / self.fixture_path
+                if candidate.exists():
+                    self.fixture_path = str(candidate)
+                    break
 
         with open(self.fixture_path, "r", encoding="utf-8") as f:
             return json.load(f)

@@ -2,47 +2,65 @@
 import hashlib
 import json
 from datetime import datetime, timezone
-from typing import Dict, Any, List, Optional
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+from zoneinfo import ZoneInfo
 from dateutil import parser
 from sqlalchemy.orm import Session
 
 from bengal_safety_map.core.config import settings
 from bengal_safety_map.models import (
-    Source,
-    SourceRun,
-    RawArtifact,
-    RawRecord,
     AdministrativeArea,
-    CategoryTaxonomy,
-    Incident,
-    IncidentLocation,
+    AuditLog,
     Case,
     CaseEvent,
+    CategoryTaxonomy,
     DatasetRelease,
-    PublicAggregate,
     DeduplicationCluster,
-    AuditLog,
-)
-from bengal_safety_map.services.privacy.anonymizer import (
-    sanitize_narrative,
-    compute_display_geometry,
-    apply_small_cell_suppression,
+    Incident,
+    IncidentLocation,
+    PublicAggregate,
+    RawArtifact,
+    RawRecord,
+    ReviewQueue,
+    Source,
+    SourceRun,
 )
 from bengal_safety_map.services.deduplication.engine import DeduplicationEngine
+from bengal_safety_map.services.privacy.anonymizer import (
+    CRITICAL_CATEGORY_CODES,
+    apply_small_cell_suppression,
+    compute_display_geometry,
+    contains_pii,
+    sanitize_narrative,
+)
+
+
+def _compute_is_night_ist(occurred_at: Optional[datetime], precision: str) -> Optional[bool]:
+    """Evaluates night window strictly in configured local timezone (Asia/Kolkata) without guessing."""
+    if not occurred_at or precision not in ("exact", "hour_only"):
+        return None
+    tz = ZoneInfo(settings.TIMEZONE)
+    local_dt = occurred_at.replace(tzinfo=tz) if occurred_at.tzinfo is None else occurred_at.astimezone(tz)
+    hour = local_dt.hour
+    return hour >= settings.NIGHT_START_HOUR or hour < settings.NIGHT_END_HOUR
 
 
 class ETLPipeline:
     def __init__(self, db: Session):
         self.db = db
 
-    def run_synthetic_demo_pipeline(self, fixture_path: Optional[str] = None) -> Dict[str, Any]:
-        """Executes complete end-to-end ingestion of the synthetic pilot demo dataset."""
+    def run_synthetic_demo_pipeline(
+        self,
+        fixture_path: Optional[str] = None,
+        force: bool = False,
+    ) -> Dict[str, Any]:
+        """Executes idempotent end-to-end ingestion of the synthetic pilot demo dataset."""
         from bengal_safety_map.services.etl.adapters.synthetic_demo import SyntheticDemoAdapter
 
         adapter = SyntheticDemoAdapter(fixture_path or "data/fixtures/demo_pilot_data.json")
         source_id = adapter.get_source_id()
 
-        # 1. Ensure Source exists in registry
         source = self.db.query(Source).filter_by(id=source_id).first()
         if not source:
             source = Source(
@@ -60,23 +78,37 @@ class ETLPipeline:
             self.db.add(source)
             self.db.commit()
 
-        # 2. Start Source Run
+        raw_payload = adapter.fetch_raw_payload()
+        raw_str = json.dumps(raw_payload, sort_keys=True)
+        content_hash = hashlib.sha256(raw_str.encode("utf-8")).hexdigest()
+
+        if not force:
+            previous = (
+                self.db.query(SourceRun)
+                .filter_by(source_id=source_id, content_hash=content_hash, status="completed")
+                .first()
+            )
+            if previous:
+                release_id = raw_payload.get("dataset_release", {}).get("release_id", "synthetic_demo_v1")
+                return {
+                    "run_id": previous.id,
+                    "status": "skipped_duplicate",
+                    "records_read": previous.records_read or 0,
+                    "records_written": 0,
+                    "records_quarantined": 0,
+                    "release_id": release_id,
+                }
+
         run = SourceRun(
             source_id=source_id,
             status="running",
             started_at=datetime.now(timezone.utc),
+            content_hash=content_hash,
         )
         self.db.add(run)
         self.db.commit()
 
         try:
-            raw_payload = adapter.fetch_raw_payload()
-
-            # 3. Hash Raw Artifact
-            raw_str = json.dumps(raw_payload, sort_keys=True)
-            content_hash = hashlib.sha256(raw_str.encode("utf-8")).hexdigest()
-            run.content_hash = content_hash
-
             artifact = RawArtifact(
                 source_run_id=run.id,
                 artifact_hash=content_hash,
@@ -84,30 +116,26 @@ class ETLPipeline:
             )
             self.db.add(artifact)
 
-            # 4. Ingest Controlled Taxonomy & Administrative Areas if not present
             self._ingest_taxonomy()
             self._ingest_administrative_areas(raw_payload.get("administrative_areas", []))
 
-            # 5. Ingest Prospective Sources
             for src_data in raw_payload.get("sources", []):
                 existing_src = self.db.query(Source).filter_by(id=src_data["id"]).first()
                 if not existing_src:
                     self.db.add(Source(**src_data))
             self.db.commit()
 
-            # 6. Ingest Cases and Append-Only Events
-            cases_created = self._ingest_cases(raw_payload.get("cases", []))
+            self._ingest_cases(raw_payload.get("cases", []))
 
-            # 7. Ingest Incidents with Spatial & Temporal Normalization
             incidents_data = raw_payload.get("incidents", [])
             records_written = 0
             records_quarantined = 0
 
             for inc_item in incidents_data:
-                # Stage 5 & 6: Validate and redact
                 try:
-                    self._process_single_incident(inc_item, run.id)
-                    records_written += 1
+                    wrote = self._process_single_incident(inc_item, run.id)
+                    if wrote:
+                        records_written += 1
                 except Exception as err:
                     records_quarantined += 1
                     raw_rec = RawRecord(
@@ -118,45 +146,49 @@ class ETLPipeline:
                     )
                     self.db.add(raw_rec)
 
-            # 8. Ingest Deduplication Clusters
             for cluster_item in raw_payload.get("deduplication_clusters", []):
-                dedup = DeduplicationCluster(
-                    cluster_code=cluster_item["cluster_id"],
-                    master_incident_id=cluster_item["master_record_id"],
-                    candidate_incident_id=cluster_item["candidate_record_id"],
-                    match_confidence=cluster_item["match_confidence"],
-                    match_reasons=cluster_item["match_reasons"],
-                    review_status=cluster_item["review_status"],
+                existing_cluster = (
+                    self.db.query(DeduplicationCluster)
+                    .filter_by(cluster_code=cluster_item["cluster_id"])
+                    .first()
                 )
-                self.db.add(dedup)
+                if not existing_cluster:
+                    dedup = DeduplicationCluster(
+                        cluster_code=cluster_item["cluster_id"],
+                        master_incident_id=cluster_item["master_record_id"],
+                        candidate_incident_id=cluster_item["candidate_record_id"],
+                        match_confidence=cluster_item["match_confidence"],
+                        match_reasons=cluster_item["match_reasons"],
+                        review_status=cluster_item["review_status"],
+                    )
+                    self.db.add(dedup)
 
-            # 9. Register Dataset Release
             release_meta = raw_payload.get("dataset_release", {})
             release_id = release_meta.get("release_id", "synthetic_demo_v1")
             release = self.db.query(DatasetRelease).filter_by(id=release_id).first()
+            total_public = self.db.query(Incident).filter_by(is_withheld=False).count()
             if not release:
                 release = DatasetRelease(
                     id=release_id,
                     version=release_meta.get("version", "1.0.0-demo"),
                     published_at=parser.parse(release_meta.get("published_at", "2026-09-27T10:00:00Z")),
                     data_cutoff=parser.parse(release_meta.get("data_cutoff", "2026-09-26T23:59:59Z")),
-                    is_synthetic=True,
-                    record_count=records_written,
+                    is_synthetic=bool(release_meta.get("is_synthetic", True)),
+                    record_count=total_public,
                     description=release_meta.get("description", "Synthetic demo release"),
                 )
                 self.db.add(release)
+            else:
+                release.record_count = total_public
 
-            # 10. Precompute Public Aggregates
             self._precompute_aggregates(release_id)
 
-            # 11. Complete Source Run
             run.status = "completed"
             run.completed_at = datetime.now(timezone.utc)
             run.records_read = len(incidents_data)
             run.records_written = records_written
             run.records_quarantined = records_quarantined
 
-            # Audit log
             audit = AuditLog(
                 actor="system_etl",
                 action="ingest_synthetic_demo",
@@ -185,13 +217,23 @@ class ETLPipeline:
             self.db.commit()
             raise e
 
+    def _resolve_taxonomy_path(self) -> Path:
+        candidates = [
+            Path("packages/shared/taxonomy.json"),
+            Path(__file__).resolve().parents[6] / "packages" / "shared" / "taxonomy.json",
+        ]
+        for candidate in candidates:
+            if candidate.exists():
+                return candidate
+        raise FileNotFoundError("Could not locate packages/shared/taxonomy.json")
+
     def _ingest_taxonomy(self):
         """Loads canonical taxonomy if empty."""
         count = self.db.query(CategoryTaxonomy).count()
         if count > 0:
             return
 
-        with open("packages/shared/taxonomy.json", "r", encoding="utf-8") as f:
+        with open(self._resolve_taxonomy_path(), "r", encoding="utf-8") as f:
             tax_data = json.load(f)
 
         for cat in tax_data.get("categories", []):
@@ -217,6 +259,7 @@ class ETLPipeline:
                     area_type=area_dict["area_type"],
                     center_lat=area_dict["center_lat"],
                     center_lon=area_dict["center_lon"],
+                    boundary_geojson=area_dict.get("boundary_geojson"),
                     population_2011=area_dict.get("population_2011"),
                 )
                 self.db.add(area)
@@ -225,12 +268,12 @@ class ETLPipeline:
     def _ingest_cases(self, cases_data: List[Dict[str, Any]]) -> int:
         count = 0
         for c in cases_data:
-            existing_case = self.db.query(Case).filter_by(public_id=c["public_id"]).first()
-            if not existing_case:
-                timeline = c.get("timeline", [])
+            timeline = sorted(c.get("timeline", []), key=lambda item: item["event_order"])
+            case_obj = self.db.query(Case).filter_by(public_id=c["public_id"]).first()
+            if not case_obj:
                 latest_event = timeline[-1] if timeline else None
                 latest_status = latest_event["status"] if latest_event else "reported"
-                is_guilt = latest_event.get("is_guilt_finding", False) if latest_event else False
+                is_guilt = bool(latest_event.get("is_guilt_finding", False) and latest_status == "convicted") if latest_event else False
 
                 case_obj = Case(
                     public_id=c["public_id"],
@@ -242,67 +285,117 @@ class ETLPipeline:
                 )
                 self.db.add(case_obj)
                 self.db.flush()
-
-                # Add append-only events
-                for ev in timeline:
-                    ev_date = parser.parse(ev["effective_date"])
-                    case_ev = CaseEvent(
-                        case_id=case_obj.id,
-                        event_order=ev["event_order"],
-                        status=ev["status"],
-                        status_label=ev["status"].replace("_", " ").title(),
-                        effective_date=ev_date,
-                        effective_date_precision=ev.get("effective_date_precision", "exact"),
-                        source_id=ev["source_id"],
-                        source_excerpt=sanitize_narrative(ev.get("source_excerpt")),
-                        is_guilt_finding=ev.get("is_guilt_finding", False),
-                    )
-                    self.db.add(case_ev)
                 count += 1
+
+            existing_orders = {ev.event_order for ev in case_obj.events}
+            for ev in timeline:
+                if ev["event_order"] in existing_orders:
+                    continue
+                ev_date = parser.parse(ev["effective_date"])
+                status_val = ev["status"]
+                is_guilt_ev = bool(ev.get("is_guilt_finding", False) and status_val == "convicted")
+                case_ev = CaseEvent(
+                    case_id=case_obj.id,
+                    event_order=ev["event_order"],
+                    status=status_val,
+                    status_label=status_val.replace("_", " ").title(),
+                    effective_date=ev_date,
+                    effective_date_precision=ev.get("effective_date_precision", "exact"),
+                    source_id=ev["source_id"],
+                    source_excerpt=sanitize_narrative(ev.get("source_excerpt")),
+                    is_guilt_finding=is_guilt_ev,
+                )
+                self.db.add(case_ev)
+
+            if timeline:
+                latest_event = timeline[-1]
+                case_obj.current_status = latest_event["status"]
+                case_obj.is_guilt_proven = bool(
+                    latest_event.get("is_guilt_finding", False) and latest_event["status"] == "convicted"
+                )
         self.db.commit()
         return count
 
-    def _process_single_incident(self, item: Dict[str, Any], run_id: str):
+    def _process_single_incident(self, item: Dict[str, Any], run_id: str) -> bool:
         existing = self.db.query(Incident).filter_by(public_id=item["public_id"]).first()
         if existing:
-            return
+            return False
+
+        if contains_pii(item.get("raw_narrative")) or contains_pii(item.get("address")):
+            raise ValueError("Quarantined: unresolved direct PII token detected in staged payload.")
+
+        taxonomy = self.db.query(CategoryTaxonomy).filter_by(code=item["category_code"]).first()
+        if not taxonomy:
+            raise ValueError(f"Quarantined: unknown category_code '{item.get('category_code')}'.")
 
         area = self.db.query(AdministrativeArea).filter_by(id=item["administrative_area_id"]).first()
         area_lat = area.center_lat if area else settings.PILOT_CENTER_LAT
         area_lon = area.center_lon if area else settings.PILOT_CENTER_LON
 
-        # Temporal Normalization
         occurred_at = parser.parse(item["occurred_at"]) if item.get("occurred_at") else None
         time_precision = item.get("occurred_time_precision", "exact")
-        is_night = None
+        is_night = _compute_is_night_ist(occurred_at, time_precision)
 
-        if occurred_at and time_precision in ["exact", "hour_only"]:
-            # Evaluate against Asia/Kolkata hour
-            # Night is 20:00 to 05:00
-            hour = occurred_at.hour
-            is_night = hour >= settings.NIGHT_START_HOUR or hour < settings.NIGHT_END_HOUR
-
-        # Case association
         case_id = None
         if item.get("case_public_id"):
             case_match = self.db.query(Case).filter_by(public_id=item["case_public_id"]).first()
             if case_match:
                 case_id = case_match.id
 
-        # Spatial Anonymization & Generalization
+        # Authoritative taxonomy tier overrides omitted or understated input tier
+        tier = taxonomy.sensitivity_tier
+        if item["category_code"] in CRITICAL_CATEGORY_CODES:
+            tier = "critical"
+
+        # Conservative candidate deduplication check against existing ward/category records
+        siblings = (
+            self.db.query(Incident)
+            .filter_by(
+                category_code=item["category_code"],
+                administrative_area_id=item["administrative_area_id"],
+                is_withheld=False,
+            )
+            .all()
+        )
+        for sib in siblings:
+            conf, reasons, dedup_status = DeduplicationEngine.evaluate_candidate_match(
+                {
+                    "source_record_id": item.get("source_record_id"),
+                    "category_code": item["category_code"],
+                    "administrative_area_id": item["administrative_area_id"],
+                    "occurred_at": occurred_at.isoformat() if occurred_at else "",
+                },
+                {
+                    "source_record_id": None,
+                    "category_code": sib.category_code,
+                    "administrative_area_id": sib.administrative_area_id,
+                    "occurred_at": sib.occurred_at.isoformat() if sib.occurred_at else "",
+                },
+            )
+            if dedup_status == "pending_operator_review":
+                self.db.add(
+                    ReviewQueue(
+                        entity_type="incident",
+                        entity_id=item["public_id"],
+                        reason=f"uncertain_duplicate ({conf}): {', '.join(reasons)} with {sib.public_id}",
+                        status="pending",
+                    )
+                )
+
         display_lat, display_lon, precision = compute_display_geometry(
             category_code=item["category_code"],
-            sensitivity_tier=item.get("sensitivity_tier", "standard"),
+            sensitivity_tier=tier,
             canonical_lat=item.get("latitude"),
             canonical_lon=item.get("longitude"),
             area_center_lat=area_lat,
             area_center_lon=area_lon,
+            spatial_policy=taxonomy.spatial_policy,
         )
 
         incident = Incident(
             public_id=item["public_id"],
             category_code=item["category_code"],
-            sensitivity_tier=item.get("sensitivity_tier", "standard"),
+            sensitivity_tier=tier,
             occurred_at=occurred_at,
             occurred_time_precision=time_precision,
             is_night=is_night,
@@ -310,35 +403,37 @@ class ETLPipeline:
             administrative_area_id=item["administrative_area_id"],
             source_id=item["source_id"],
             case_id=case_id,
-            is_synthetic=True,
+            is_synthetic=bool(item.get("is_synthetic", True)),
         )
         self.db.add(incident)
         self.db.flush()
 
-        # Spatial Location Record
         loc = IncidentLocation(
             incident_id=incident.id,
             canonical_latitude=item.get("latitude"),
             canonical_longitude=item.get("longitude"),
-            canonical_address_raw=None,  # No PII stored
+            canonical_address_raw=None,
             display_latitude=display_lat,
             display_longitude=display_lon,
             display_precision=precision,
             display_label=area.name if area else "Greater Kolkata Pilot Zone",
         )
         self.db.add(loc)
+        return True
 
     def _precompute_aggregates(self, release_id: str):
-        """Generates precomputed privacy-safe ward aggregates enforcing k-anonymity."""
+        """Rebuilds idempotent privacy-safe area aggregates enforcing k-anonymity."""
+        self.db.query(PublicAggregate).filter_by(release_id=release_id).delete()
+
         areas = self.db.query(AdministrativeArea).all()
         for area in areas:
-            incidents = self.db.query(Incident).filter_by(administrative_area_id=area.id).all()
+            incidents = (
+                self.db.query(Incident)
+                .filter_by(administrative_area_id=area.id, is_withheld=False)
+                .all()
+            )
             total_count = len(incidents)
-            night_count = len([i for i in incidents if i.is_night is True])
-            day_count = len([i for i in incidents if i.is_night is False])
-
-            # Small cell suppression threshold
-            total_display, is_supp = apply_small_cell_suppression(total_count, settings.MIN_AGGREGATE_COUNT)
+            _, is_supp = apply_small_cell_suppression(total_count, settings.MIN_AGGREGATE_COUNT)
 
             cell_geojson = {
                 "type": "Point",

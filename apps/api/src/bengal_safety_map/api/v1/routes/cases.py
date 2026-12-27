@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from bengal_safety_map.core.database import get_db
-from bengal_safety_map.models import Case
+from bengal_safety_map.models import AdministrativeArea, Case, CategoryTaxonomy
 from bengal_safety_map.schemas import CaseDetailResponse, CaseEventResponse
 
 router = APIRouter(tags=["Case Lifecycle & Timelines"])
@@ -38,18 +38,18 @@ def get_case_detail(public_id: str, db: Session = Depends(get_db)):
             )
         )
 
-    # Sort events by order
     events.sort(key=lambda x: x.event_order)
-
-    # Format current status label
     status_label = case.current_status.replace("_", " ").title()
+
+    taxonomy = db.query(CategoryTaxonomy).filter_by(code=case.category_code).first()
+    area = db.query(AdministrativeArea).filter_by(id=case.administrative_area_id).first()
 
     return CaseDetailResponse(
         id=case.id,
         public_id=case.public_id,
         category_code=case.category_code,
-        category_name=case.category_code.replace("_", " ").title(),
-        primary_area_name=case.administrative_area_id,
+        category_name=taxonomy.name if taxonomy else case.category_code.replace("_", " ").title(),
+        primary_area_name=area.name if area else case.administrative_area_id,
         jurisdiction_name="West Bengal Police / Judicial Subordinate Court",
         current_status=case.current_status,
         current_status_label=status_label,

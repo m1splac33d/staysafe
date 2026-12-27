@@ -1,11 +1,15 @@
 """FastAPI Application Entrypoint for Bengal Safety Map."""
+import time
+from collections import defaultdict, deque
+from threading import Lock
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from bengal_safety_map.core.config import settings
 from bengal_safety_map.api.v1.router import api_router
-from bengal_safety_map.core.database import engine, Base
+from bengal_safety_map.api.v1.routes.health import router as health_router
+from bengal_safety_map.core.database import Base, engine
 
 # Create database tables if not existing
 Base.metadata.create_all(bind=engine)
@@ -22,7 +26,6 @@ app = FastAPI(
     openapi_url="/openapi.json",
 )
 
-# CORS Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
@@ -31,9 +34,28 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+_rate_lock = Lock()
+_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+
 
 @app.middleware("http")
-async def security_headers_middleware(request: Request, call_next):
+async def rate_limit_and_security_headers(request: Request, call_next):
+    limit = settings.RATE_LIMIT_PER_MINUTE
+    if limit > 0 and request.url.path not in ("/health", "/ready", "/"):
+        client_ip = request.client.host if request.client else "unknown"
+        now = time.monotonic()
+        with _rate_lock:
+            bucket = _rate_buckets[client_ip]
+            while bucket and now - bucket[0] > 60.0:
+                bucket.popleft()
+            if len(bucket) >= limit:
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Rate limit exceeded. Try again shortly."},
+                    headers={"Retry-After": "60"},
+                )
+            bucket.append(now)
+
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
@@ -42,11 +64,7 @@ async def security_headers_middleware(request: Request, call_next):
     return response
 
 
-# Mount API v1 router under /api/v1 prefix
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
-
-# Also mount health and ready on root for standard container orchestrators
-from bengal_safety_map.api.v1.routes.health import router as health_router
 app.include_router(health_router)
 
 

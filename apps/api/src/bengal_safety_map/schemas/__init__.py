@@ -1,5 +1,5 @@
 """Pydantic Schemas for Bengal Safety Map API."""
-from typing import List, Optional, Any, Dict
+from typing import List, Optional, Any, Dict, Union
 from datetime import datetime
 from pydantic import BaseModel, Field
 
@@ -75,12 +75,13 @@ class AreaSummaryResponse(BaseModel):
     area_name: str
     area_type: str
     district_name: str
-    total_records: int
-    night_records: int
-    day_records: int
-    unknown_time_records: int
+    total_records: Union[int, str]
+    night_records: Union[int, str]
+    day_records: Union[int, str]
+    unknown_time_records: Union[int, str]
     night_time_share_pct: Optional[float] = None
-    unknown_time_pct: float
+    unknown_time_pct: Optional[float] = None
+    is_suppressed: bool = False
     available_court_outcomes_count: int
     sources_count: int
     freshness_latest_record: str
@@ -96,10 +97,12 @@ class AreaSummaryResponse(BaseModel):
 # -------------------------------------------------------------
 class AggregateProperties(BaseModel):
     cell_id: str
-    total_count: Any  # integer or string "<5"
-    night_count: Any
-    day_count: Any
-    unknown_time_count: int
+    area_id: Optional[str] = None
+    area_name: Optional[str] = None
+    total_count: Union[int, str]  # integer or string "<5"
+    night_count: Union[int, str]
+    day_count: Union[int, str]
+    unknown_time_count: Union[int, str]
     is_suppressed: bool
     dominant_category: Optional[str] = None
 
@@ -218,6 +221,8 @@ class OfflinePackageResponse(BaseModel):
     created_at: str
     expires_at: str
     is_stale: bool
+    is_synthetic: bool = True
+    signature_es256: Optional[str] = None
     download_url: str
 
 

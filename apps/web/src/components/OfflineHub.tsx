@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Download,
   HardDrive,
+  Map as MapIcon,
   RefreshCw,
   ShieldCheck,
   Trash2,
@@ -20,19 +21,29 @@ import {
   fetchOfflinePackagesWithFallback,
   listStoredPackages,
 } from '../lib/offlineData';
+import {
+  CachedBasemapRecord,
+  OFFLINE_BASEMAP_PACKAGE,
+  clearCachedBasemapArchive,
+  downloadAndCachePmtilesBasemap,
+  getCachedBasemapArchive,
+} from '../lib/mapProvider';
 
 export default function OfflineHub() {
   const [packages, setPackages] = useState<OfflinePackageMeta[]>([]);
   const [storedRecords, setStoredRecords] = useState<StoredPackageRecord[]>([]);
+  const [cachedBasemap, setCachedBasemap] = useState<CachedBasemapRecord | null>(null);
   const [isOnline, setIsOnline] = useState(true);
   const [statusMessage, setStatusMessage] = useState<string>('Checking local IndexedDB and CacheStorage...');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadingBasemap, setDownloadingBasemap] = useState(false);
 
   const refreshLocalCache = async () => {
     try {
-      const records = await listStoredPackages();
+      const [records, basemap] = await Promise.all([listStoredPackages(), getCachedBasemapArchive()]);
       setStoredRecords(records);
+      setCachedBasemap(basemap);
       if (records.length > 0) {
         const latest = records[0];
         setStatusMessage(
@@ -99,6 +110,29 @@ export default function OfflineHub() {
   const handleClearCache = async () => {
     await clearStoredPackages();
     await refreshLocalCache();
+    setErrorMessage(null);
+  };
+
+  const handleDownloadBasemap = async () => {
+    setDownloadingBasemap(true);
+    setErrorMessage(null);
+    try {
+      const rec = await downloadAndCachePmtilesBasemap();
+      setCachedBasemap(rec);
+      setStatusMessage(
+        `Offline Greater Kolkata PMTiles basemap (${(rec.sizeBytes / (1024 * 1024)).toFixed(1)} MB) verified and saved locally.`
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to download offline PMTiles basemap.';
+      setErrorMessage(msg);
+    } finally {
+      setDownloadingBasemap(false);
+    }
+  };
+
+  const handleClearBasemap = async () => {
+    await clearCachedBasemapArchive();
+    setCachedBasemap(null);
     setErrorMessage(null);
   };
 
@@ -206,6 +240,65 @@ export default function OfflineHub() {
             </div>
           );
         })}
+      </div>
+
+      {/* Offline Regional PMTiles Vector Basemap Archive */}
+      <div className="border border-civic-200 rounded-xl p-5 bg-white space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <MapIcon className="w-4 h-4 text-bengal-primary" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-civic-900">{OFFLINE_BASEMAP_PACKAGE.name}</h3>
+              <span className="civic-badge bg-slate-100 text-civic-800 font-mono">PMTiles v3</span>
+              {cachedBasemap && (
+                <span className="civic-badge bg-emerald-100 text-emerald-900 border border-emerald-300">
+                  100% Offline Zoom 0-14 Ready
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-civic-600 mt-1">
+              Covers Kolkata, Howrah, Bidhannagar, New Town, and Hooghly riverfront roads, railways, and waterbodies
+              without external tile servers. ({OFFLINE_BASEMAP_PACKAGE.attribution})
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+            <button
+              type="button"
+              onClick={handleDownloadBasemap}
+              disabled={downloadingBasemap}
+              className="min-h-[44px] bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-xs font-semibold flex items-center space-x-2 shadow-sm transition-colors disabled:opacity-50"
+            >
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>
+                {downloadingBasemap
+                  ? 'Downloading PMTiles...'
+                  : cachedBasemap
+                  ? 'Refresh Offline Basemap (8.3 MB)'
+                  : 'Download Offline Basemap (8.3 MB)'}
+              </span>
+            </button>
+            {cachedBasemap && (
+              <button
+                type="button"
+                onClick={handleClearBasemap}
+                className="min-h-[44px] px-3 py-2 rounded-lg border border-rose-300 text-rose-800 hover:bg-rose-50 text-xs font-semibold inline-flex items-center space-x-1"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Remove Basemap</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-civic-50 p-2.5 rounded-lg border border-civic-200 text-xs text-civic-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span className="font-mono truncate">
+            Expected SHA-256: <code className="text-civic-900">{OFFLINE_BASEMAP_PACKAGE.sha256}</code>
+          </span>
+          <span className="text-civic-700 flex-shrink-0">
+            BBox: {OFFLINE_BASEMAP_PACKAGE.bbox.join(', ')}
+          </span>
+        </div>
       </div>
 
       <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs text-slate-800 flex flex-wrap items-center justify-between gap-3">

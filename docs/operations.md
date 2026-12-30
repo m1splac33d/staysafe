@@ -88,3 +88,13 @@ For zero-cost public hosting (GitHub Pages, Cloudflare Pages, or Netlify Free) w
    NEXT_PUBLIC_BASE_PATH=/staysafe npm --prefix apps/web run build:static
    ```
 3. Or push to `main`/`master` with GitHub Pages enabled to trigger `.github/workflows/deploy-pwa-static.yml`.
+
+---
+
+## 6. Map Provider & Offline PMTiles Configuration
+
+The Web PWA uses **MapLibre GL JS** via [`apps/web/src/lib/mapProvider.ts`](../apps/web/src/lib/mapProvider.ts) (`openfreemap` default, zero API key required):
+
+- `NEXT_PUBLIC_MAP_PROVIDER`: `openfreemap` (default), `pmtiles`, `maptiler`, or `offline_geojson`.
+- `NEXT_PUBLIC_MAPTILER_KEY`: Optional public MapTiler Cloud key when `NEXT_PUBLIC_MAP_PROVIDER=maptiler` (always restrict allowed HTTP origins such as `https://m1splac33d.github.io/*` in MapTiler Cloud). Never put private admin tokens in `NEXT_PUBLIC_*`.
+- `NEXT_PUBLIC_PMTILES_URL`: Optional custom `.pmtiles` archive URL (defaults to `/data/kolkata_metro_basemap.pmtiles`, an 8.3 MB Greater Kolkata Zoom 0–14 OpenStreetMap extract that users can cache into IndexedDB from **Offline Packages**).

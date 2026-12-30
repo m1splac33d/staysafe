@@ -244,4 +244,58 @@ test('Public governance docs, robots.txt, and web legal routes exist without emo
   assert.ok(swCode.includes("withScope('/privacy/')"));
   assert.ok(swCode.includes("withScope('/terms/')"));
   assert.ok(swCode.includes("withScope('/license/')"));
+  assert.ok(swCode.includes('tiles.openfreemap.org'));
+});
+
+test('Genuine Kolkata geographic boundaries, KMC wards, PMTiles extract, and map assets exist', () => {
+  const wardsPath = path.join(WEB_ROOT, 'public/data/kmc_wards.geojson');
+  const wards = JSON.parse(fs.readFileSync(wardsPath, 'utf-8'));
+  assert.equal(wards.features.length, 141);
+
+  const boundariesSrc = fs.readFileSync(path.join(WEB_ROOT, 'src/data/kolkataBoundaries.ts'), 'utf-8');
+  assert.ok(boundariesSrc.includes('Kolkata Municipal Corporation'));
+  assert.ok(boundariesSrc.includes('Bidhannagar (Salt Lake)'));
+  assert.ok(boundariesSrc.includes('Howrah Municipal Area'));
+  assert.ok(boundariesSrc.includes('Rajarhat / New Town Corridor'));
+  assert.ok(boundariesSrc.includes('Hooghly River (Ganga)'));
+
+  const pmtilesPath = path.join(WEB_ROOT, 'public/data/kolkata_metro_basemap.pmtiles');
+  assert.ok(fs.existsSync(pmtilesPath), 'Missing offline Greater Kolkata PMTiles basemap');
+  assert.ok(fs.statSync(pmtilesPath).size > 5_000_000, 'PMTiles archive unexpectedly small');
+
+  for (const rel of [
+    'public/map-assets/sprites/v4/light.json',
+    'public/map-assets/sprites/v4/dark.json',
+    'public/map-assets/fonts/Noto Sans Regular/0-255.pbf',
+  ]) {
+    assert.ok(fs.existsSync(path.join(WEB_ROOT, rel)), `Missing offline map asset: ${rel}`);
+  }
+});
+
+test('Map data builder strips critical coordinates and snaps <5 ward points to centroids', async () => {
+  const { buildPrivacySafeMapData } = await import(
+    pathToFileURL(path.join(WEB_ROOT, 'src/lib/mapData.ts')).href
+  );
+  const demo = JSON.parse(
+    fs.readFileSync(path.join(WEB_ROOT, 'public/data/kolkata_metro_demo.json'), 'utf-8')
+  ).bundle;
+  const incidents = demo.incidents.features.map((f) => f.properties);
+  const aggregates = demo.aggregates.features;
+
+  const result = buildPrivacySafeMapData(incidents, aggregates);
+  assert.equal(result.suppressedCount, 3);
+  assert.equal(result.plottableCount, 15);
+
+  const plottedIds = new Set(result.incidentsGeoJson.features.map((f) => f.properties.public_id));
+  assert.equal(plottedIds.has('INC-2026-104'), false);
+  assert.equal(plottedIds.has('INC-2026-117'), false);
+  assert.equal(plottedIds.has('INC-2026-118'), false);
+
+  for (const feat of result.incidentsGeoJson.features) {
+    assert.equal(feat.properties.is_zone_suppressed, true);
+    assert.equal(feat.properties.spatial_precision, 'ward_centroid (<5 cell)');
+    const [lon, lat] = feat.geometry.coordinates;
+    assert.ok(lon >= 88.2 && lon <= 88.55, `Longitude out of Kolkata bounds: ${lon}`);
+    assert.ok(lat >= 22.4 && lat <= 22.75, `Latitude out of Kolkata bounds: ${lat}`);
+  }
 });
